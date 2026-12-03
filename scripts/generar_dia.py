@@ -92,23 +92,33 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
 
 
 def obtener_url_gemini_activa() -> str:
-    """Detecta automáticamente un modelo Gemini Flash habilitado en la API key."""
+    """Detecta automáticamente un modelo Gemini Flash de texto habilitado en la API key."""
     base_api = "https://" + "generativelanguage.googleapis.com/v1beta"
     url_modelos = f"{base_api}/models?key={GEMINI_API_KEY}"
     resp_modelos = requests.get(url_modelos, timeout=30)
     resp_modelos.raise_for_status()
     modelos_disponibles = resp_modelos.json().get("models", [])
 
-    modelo_elegido = None
+    excluidos = ("tts", "audio", "image", "embedding", "aqa", "vision")
+    candidatos = []
+
     for m in modelos_disponibles:
         nombre_m = m.get("name", "")
         metodos = m.get("supportedGenerationMethods", [])
-        if "flash" in nombre_m.lower() and "generateContent" in metodos:
-            modelo_elegido = nombre_m
-            break
+        nombre_min = nombre_m.lower()
+        if (
+            "flash" in nombre_min
+            and "generateContent" in metodos
+            and not any(palabra in nombre_min for palabra in excluidos)
+        ):
+            candidatos.append(nombre_m)
 
-    if not modelo_elegido:
-        raise RuntimeError("No se encontró ningún modelo Gemini Flash activo para esta API key.")
+    if not candidatos:
+        raise RuntimeError("No se encontró ningún modelo Gemini Flash de texto activo para esta API key.")
+
+    # Priorizar modelos principales (sin 'lite') si están disponibles
+    principales = [c for c in candidatos if "lite" not in c.lower()]
+    modelo_elegido = principales[0] if principales else candidatos[0]
 
     print(f"[INFO] Usando modelo activo: {modelo_elegido}")
     return f"{base_api}/{modelo_elegido}:generateContent?key={GEMINI_API_KEY}"
