@@ -21,6 +21,17 @@ HF_TOKEN = os.environ.get("HF_TOKEN", "").strip()
 # Modelo gratuito rápido y estable de imágenes en Hugging Face
 HF_IMAGE_MODEL = "black-forest-labs/FLUX.1-schnell"
 
+# Familias botánicas rotativas para garantizar variedad infinita sin repeticiones
+CATEGORIAS_BOTANICAS = [
+    "orquídeas exóticas o epífitas raras",
+    "flores silvestres nocturnas o crepusculares",
+    "flora andina y de alta montaña sudamericana",
+    "flores bulbosas clásicas de jardín antiguo",
+    "especies trepadoras aromáticas o enredaderas",
+    "flores medicinales y de herbolario histórico",
+    "flora asiática ornamental delicada",
+]
+
 
 def cargar_historial():
     with open(HISTORIAL_PATH, "r", encoding="utf-8") as f:
@@ -41,7 +52,6 @@ def quitar_fondo_blanco(img: Image.Image, umbral: int = 242) -> Image.Image:
         if r >= umbral and g >= umbral and b >= umbral:
             nuevos_pixeles.append((255, 255, 255, 0))
         elif r >= umbral - 15 and g >= umbral - 15 and b >= umbral - 15:
-            # Suavizado de bordes para evitar halo blanco
             alpha = int(255 * (1 - (min(r, g, b) - (umbral - 15)) / 15))
             nuevos_pixeles.append((r, g, b, max(0, min(255, alpha))))
         else:
@@ -81,36 +91,45 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
     print(f"[OK] Imagen guardada: {ruta_salida}")
 
 
-def generar_texto_carta(flores_existentes: list[str], nuevo_dia: int) -> dict:
-    """Pide a Gemini una especie botánica nueva y su dedicatoria en JSON estricto."""
+def generar_texto_carta(flores_existentes: list[str], nuevo_dia: int, es_hito: bool) -> dict:
+    """Pide a Gemini una especie botánica irrepetible y su dedicatoria con posdata obligatoria."""
     if not GEMINI_API_KEY:
         raise RuntimeError("Falta la variable de entorno GEMINI_API_KEY.")
 
     lista_evitar = ", ".join(flores_existentes) if flores_existentes else "ninguna"
+    categoria_hoy = CATEGORIAS_BOTANICAS[nuevo_dia % len(CATEGORIAS_BOTANICAS)]
+
+    instruccion_hito = (
+        "HOY ES UN DÍA LEGENDARIO (HITO ESPECIAL): Elige una flor mítica, simbólica o extraordinaria (como Asfódelo, Prímula nocturna, Katniss/Saeta de agua, Edelweiss o Diente de León dorado) con un mensaje aún más profundo."
+        if es_hito
+        else f"Hoy enfócate preferiblemente en la familia de: {categoria_hoy}."
+    )
 
     prompt = f"""
 Eres el guardián poético de "El Invernadero Amatista", un herbarium mágico digital creado como regalo romántico diario.
 Hoy corresponde crear la carta del Día {nuevo_dia}.
+{instruccion_hito}
 
-REGLAS ESTRICTAS:
-1. Elige una flor real y poética que NO esté en esta lista: [{lista_evitar}].
-2. Devuelve ÚNICAMENTE un objeto JSON válido (sin bloques markdown ```json ni texto adicional) con esta estructura exacta:
+REGLAS ESTRICTAS E INQUEBRANTABLES:
+1. PROHIBIDO REPETIR ESPECIES: Elige una especie botánica real que NO esté en esta lista (ni por nombre común ni por nombre científico ni sinónimos): [{lista_evitar}].
+2. POSDATA OBLIGATORIA: El campo "notaSecreta" NUNCA puede estar vacío. Debe ser siempre una frase íntima, tierna y breve (8 a 15 palabras) que empiece exactamente con "P.D. ".
+3. Devuelve ÚNICAMENTE un objeto JSON válido (sin bloques markdown ```json ni texto adicional) con esta estructura exacta:
 {{
   "nombre": "Nombre común en español de la flor",
-  "nombreCientifico": "Nombre científico en latín",
+  "nombreCientifico": "Nombre científico exacto en latín (Género especie)",
   "significado": "Frase corta (6 a 10 palabras) con su simbolismo botánico y afectivo",
   "colorAcento": "#C084FC",
   "dedicatoria": "Un párrafo literario, cálido y delicado de 45 a 65 palabras conectando la naturaleza de esa flor con la luz, dulzura y singularidad de ella.",
-  "notaSecreta": "Una posdata breve (máximo 14 palabras) que empiece con 'P.D. ' (puede ir vacía '' en algunos días para mantener sorpresa)."
+  "notaSecreta": "P.D. Una confidencia o detalle cálido breve pensado solo para ella hoy."
 }}
-3. Para "colorAcento", elige un tono hexadecimal armonioso entre amatista, lavanda, violeta suave o rosa malva (#C084FC, #A855F7, #D8B4FE, #E879F9, #F0ABFC).
-4. Mantén un tono íntimo, sereno, elegante y natural, sin cursilerías exageradas.
+4. Para "colorAcento", elige un tono hexadecimal armonioso entre amatista, lavanda, violeta suave o rosa malva (#C084FC, #A855F7, #D8B4FE, #E879F9, #F0ABFC).
+5. Mantén un tono íntimo, sereno, elegante y natural, sin cursilerías exageradas.
 """
 
     url = f"[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=){GEMINI_API_KEY}"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.85},
+        "generationConfig": {"temperature": 0.9},
     }
 
     resp = requests.post(url, json=payload, timeout=45)
@@ -119,14 +138,24 @@ REGLAS ESTRICTAS:
 
     texto_crudo = data["candidates"][0]["content"]["parts"][0]["text"].strip()
     texto_limpio = re.sub(r"^```(?:json)?\s*|\s*```$", "", texto_crudo).strip()
-    return json.loads(texto_limpio)
+    resultado = json.loads(texto_limpio)
+
+    # Respaldo de seguridad para garantizar que SIEMPRE haya posdata
+    posdata = resultado.get("notaSecreta", "").strip()
+    if not posdata:
+        posdata = f"P.D. Incluso entre mil flores, mis ojos siempre te buscarían a ti."
+    elif not posdata.startswith("P.D."):
+        posdata = f"P.D. {posdata}"
+    resultado["notaSecreta"] = posdata
+
+    return resultado
 
 
 def main():
     historial = cargar_historial()
     cartas = historial.get("cartas", [])
 
-    # 0. Si faltan imágenes de los primeros días (ej. flor-001..003), las completa una sola vez
+    # 0. Si faltan imágenes de días previos, las completa una sola vez
     for carta in cartas:
         ruta_img = carta["flor"]["imagen"]
         if not os.path.exists(ruta_img):
@@ -147,19 +176,24 @@ def main():
     nuevo_dia = max((c["dia"] for c in cartas), default=0) + 1
     nuevo_id = f"flor-{nuevo_dia:03d}"
     ruta_imagen = f"{FLORES_DIR}/{nuevo_id}.webp"
-    flores_usadas = [c["flor"]["nombre"] for c in cartas]
+
+    # Lista doble (nombre común + científico) para impedir repeticiones al 100%
+    flores_usadas = [
+        f"{c['flor']['nombre']} ({c['flor']['nombreCientifico']})" for c in cartas
+    ]
+    es_hito = (nuevo_dia % 7 == 0) or (nuevo_dia == 1)
 
     print(f"[INFO] Generando Día {nuevo_dia} ({HOY_STR}) -> {nuevo_id}...")
 
-    contenido = generar_texto_carta(flores_usadas, nuevo_dia)
+    contenido = generar_texto_carta(flores_usadas, nuevo_dia, es_hito)
     generar_imagen_flor(contenido["nombre"], contenido["nombreCientifico"], ruta_imagen)
 
     nueva_carta = {
         "id": nuevo_id,
         "dia": nuevo_dia,
         "fecha": HOY_STR,
-        "tipo": "normal",
-        "selloEmblema": "pluma",
+        "tipo": "sello_dorado" if es_hito else "normal",
+        "selloEmblema": "sinsajo" if es_hito else "pluma",
         "flor": {
             "nombre": contenido["nombre"],
             "nombreCientifico": contenido["nombreCientifico"],
@@ -169,7 +203,7 @@ def main():
         },
         "carta": {
             "dedicatoria": contenido["dedicatoria"],
-            "notaSecreta": contenido.get("notaSecreta", ""),
+            "notaSecreta": contenido["notaSecreta"],
             "audioVoz": "",
         },
         "estado": {
