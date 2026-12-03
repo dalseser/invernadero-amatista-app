@@ -3,6 +3,7 @@ import json
 import os
 import re
 import time
+import urllib.parse
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -16,14 +17,8 @@ HOY_STR = datetime.now(TZ_PERU).strftime("%Y-%m-%d")
 HISTORIAL_PATH = "data/historial.json"
 FLORES_DIR = "assets/flores"
 
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 HF_TOKEN = os.environ.get("HF_TOKEN", "").strip()
-
-# Modelos en Hugging Face (Texto con respaldo automático + Imagen)
-HF_TEXT_MODELS = [
-    "Qwen/Qwen2.5-72B-Instruct",
-    "meta-llama/Llama-3.3-70B-Instruct",
-    "mistralai/Mistral-Small-24B-Instruct-2501",
-]
 HF_IMAGE_MODEL = "black-forest-labs/FLUX.1-schnell"
 
 # Familias botánicas rotativas para garantizar variedad infinita sin repeticiones
@@ -66,34 +61,55 @@ def quitar_fondo_blanco(img: Image.Image, umbral: int = 242) -> Image.Image:
 
 
 def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: str):
-    """Genera 1 ilustración botánica en formato .webp con fondo transparente usando Hugging Face."""
-    if not HF_TOKEN:
-        raise RuntimeError("Falta la variable de entorno HF_TOKEN.")
-
+    """Genera 1 ilustración botánica en formato .webp con respaldo gratuito automático."""
     prompt = (
         f"Single botanical watercolor and fine vintage ink illustration of a blooming {nombre_flor} "
         f"({nombre_cientifico}) flower stem with delicate leaves, subtle amethyst and soft lavender mystical glow, "
         f"dark academia herbarium specimen art style, centered composition, isolated on a pure solid white background, "
-        f"no frame, no text, no shadow outside the flower, 1:1 square aspect ratio."
+        f"no frame, no text, no shadow outside the flower"
     )
 
-    url = "https://" + f"router.huggingface.co/hf-inference/models/{HF_IMAGE_MODEL}"
-    headers = {
-        "Authorization": f"Bearer {HF_TOKEN}",
-        "Content-Type": "application/json",
-    }
-    payload = {"inputs": prompt}
+    bytes_imagen = None
 
-    for intento in range(1, 4):
-        resp = requests.post(url, headers=headers, json=payload, timeout=90)
-        if resp.status_code in (429, 502, 503, 504) and intento < 3:
-            print(f"[AVISO] Generador de imagen ocupado ({resp.status_code}). Reintentando en 10s...")
-            time.sleep(10)
-            continue
-        resp.raise_for_status()
-        break
+    # Intento 1: Hugging Face (si tiene saldo gratuito disponible)
+    if HF_TOKEN:
+        url_hf = "https://" + f"router.huggingface.co/hf-inference/models/{HF_IMAGE_MODEL}"
+        headers = {
+            "Authorization": f"Bearer {HF_TOKEN}",
+            "Content-Type": "application/json",
+        }
+        try:
+            resp = requests.post(url_hf, headers=headers, json={"inputs": prompt}, timeout=60)
+            if resp.status_code == 200:
+                bytes_imagen = resp.content
+                print("[OK] Imagen generada con Hugging Face.")
+            else:
+                print(f"[AVISO] Hugging Face respondió {resp.status_code}. Usando generador gratuito de respaldo...")
+        except Exception as e:
+            print(f"[AVISO] Error en Hugging Face ({e}). Usando generador gratuito de respaldo...")
 
-    imagen = Image.open(io.BytesIO(resp.content))
+    # Intento 2: Respaldo 100 % gratuito sin límites de saldo (Pollinations Flux)
+    if bytes_imagen is None:
+        prompt_codificado = urllib.parse.quote(prompt)
+        semilla = int(datetime.now(TZ_PERU).strftime("%Y%m%d"))
+        url_free = (
+            "https://"
+            + f"image.pollinations.ai/prompt/{prompt_codificado}"
+            + f"?width=768&height=768&model=flux&seed={semilla}&nologo=true"
+        )
+        for intento in range(1, 4):
+            resp = requests.get(url_free, timeout=90)
+            if resp.status_code == 200 and resp.content:
+                bytes_imagen = resp.content
+                print("[OK] Imagen generada con respaldo gratuito.")
+                break
+            print(f"[AVISO] Reintentando imagen gratuita ({intento}/3)...")
+            time.sleep(6)
+
+    if not bytes_imagen:
+        raise RuntimeError("No se pudo generar la ilustración de la flor tras varios intentos.")
+
+    imagen = Image.open(io.BytesIO(bytes_imagen))
     imagen = imagen.resize((768, 768), Image.Resampling.LANCZOS)
     imagen_sin_fondo = quitar_fondo_blanco(imagen)
 
@@ -102,10 +118,50 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
     print(f"[OK] Imagen guardada: {ruta_salida}")
 
 
+def obtener_modelos_gemini_activos() -> list[str]:
+    """Obtiene todos los modelos Gemini de texto habilitados en tu cuenta gratuita."""
+    base_api = "https://" + "generativelanguage.googleapis.com/v1beta"
+    url_modelos = f"{base_api}/models?key={GEMINI_API_KEY}"
+    resp_modelos = requests.get(url_modelos, timeout=30)
+    resp_modelos.raise_for_status()
+    modelos_disponibles = resp_modelos.json().get("models", [])
+
+    excluidos = ("tts", "audio", "image", "embedding", "aqa", "vision", "computer", "robotics")
+    candidatos = []
+
+    for m in modelos_disponibles:
+        nombre_m = m.get("name", "")
+        metodos = m.get("supportedGenerationMethods", [])
+        nombre_min = nombre_m.lower()
+        if (
+            "gemini" in nombre_min
+            and "generateContent" in metodos
+            and not any(palabra in nombre_min for palabra in excluidos)
+        ):
+            candidatos.append(nombre_m)
+
+    if not candidatos:
+        raise RuntimeError("No se encontró ningún modelo Gemini de texto activo para esta API key.")
+
+    # Priorizar modelos Flash estables antes que 'latest' o 'pro'
+    def prioridad(nombre: str) -> int:
+        n = nombre.lower()
+        if "flash" in n and "latest" not in n and "lite" not in n:
+            return 0
+        if "flash-lite" in n and "latest" not in n:
+            return 1
+        if "flash" in n:
+            return 2
+        return 3
+
+    candidatos.sort(key=prioridad)
+    return candidatos
+
+
 def generar_texto_carta(cartas_previas: list[dict], nuevo_dia: int, es_hito: bool) -> dict:
-    """Genera la especie botánica y la carta usando modelos de lenguaje en Hugging Face."""
-    if not HF_TOKEN:
-        raise RuntimeError("Falta la variable de entorno HF_TOKEN.")
+    """Pide a Gemini una especie botánica irrepetible con reintentos ante saturación 503."""
+    if not GEMINI_API_KEY:
+        raise RuntimeError("Falta la variable de entorno GEMINI_API_KEY.")
 
     nombres_prohibidos = {c["flor"]["nombre"].strip().lower() for c in cartas_previas}
     cientificos_prohibidos = {c["flor"]["nombreCientifico"].strip().lower() for c in cartas_previas}
@@ -124,11 +180,8 @@ def generar_texto_carta(cartas_previas: list[dict], nuevo_dia: int, es_hito: boo
         else f"Hoy enfócate preferiblemente en la familia de: {categoria_hoy}."
     )
 
-    url_chat = "https://" + "router.huggingface.co/v1/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {HF_TOKEN}",
-        "Content-Type": "application/json",
-    }
+    base_api = "https://" + "generativelanguage.googleapis.com/v1beta"
+    modelos = obtener_modelos_gemini_activos()
 
     for intento in range(1, 4):
         prompt = f"""
@@ -139,7 +192,7 @@ Hoy corresponde crear la carta del Día {nuevo_dia}.
 REGLAS ESTRICTAS E INQUEBRANTABLES:
 1. PROHIBIDO REPETIR ESPECIES: Elige una especie botánica real que NO esté en esta lista (ni por nombre común ni por nombre científico ni sinónimos): [{lista_evitar}].
 2. POSDATA OBLIGATORIA: El campo "notaSecreta" NUNCA puede estar vacío. Debe ser siempre una frase íntima, tierna y breve (8 a 15 palabras) que empiece exactamente con "P.D. ".
-3. Devuelve ÚNICAMENTE un objeto JSON válido (sin bloques markdown ```json ni texto antes o después) con esta estructura exacta:
+3. Devuelve ÚNICAMENTE un objeto JSON válido (sin bloques markdown ```json ni texto adicional) con esta estructura exacta:
 {{
   "nombre": "Nombre común en español de la flor",
   "nombreCientifico": "Nombre científico exacto en latín (Género especie)",
@@ -149,35 +202,37 @@ REGLAS ESTRICTAS E INQUEBRANTABLES:
   "notaSecreta": "P.D. Una confidencia o detalle cálido breve pensado solo para ella hoy."
 }}
 4. Para "colorAcento", elige un tono hexadecimal armonioso entre amatista, lavanda, violeta suave o rosa malva (#C084FC, #A855F7, #D8B4FE, #E879F9, #F0ABFC).
-5. Mantén un tono íntimo, sereno, elegante y natural en español impecable, sin cursilerías exageradas.
+5. Mantén un tono íntimo, sereno, elegante y natural, sin cursilerías exageradas.
 """
 
-        texto_crudo = None
-        for modelo in HF_TEXT_MODELS:
-            print(f"[INFO] Generando carta con {modelo}...")
-            payload = {
-                "model": modelo,
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.85,
-                "max_tokens": 500,
-            }
-            resp = requests.post(url_chat, headers=headers, json=payload, timeout=60)
-            if resp.status_code in (400, 404, 429, 500, 502, 503, 504):
-                print(f"[AVISO] {modelo} no disponible ({resp.status_code}). Probando respaldo...")
-                time.sleep(2)
-                continue
-            resp.raise_for_status()
-            data = resp.json()
-            texto_crudo = data["choices"][0]["message"]["content"].strip()
-            break
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.9},
+        }
 
-        if not texto_crudo:
-            raise RuntimeError("No se pudo conectar con los modelos de texto en Hugging Face.")
+        data = None
+        for ronda in range(1, 3):
+            for modelo in modelos:
+                print(f"[INFO] Probando {modelo} (ronda {ronda})...")
+                url = f"{base_api}/{modelo}:generateContent?key={GEMINI_API_KEY}"
+                resp = requests.post(url, json=payload, timeout=45)
+                if resp.status_code in (400, 404, 429, 500, 502, 503, 504):
+                    print(f"[AVISO] {modelo} respondió {resp.status_code}. Probando siguiente...")
+                    time.sleep(3)
+                    continue
+                resp.raise_for_status()
+                data = resp.json()
+                break
+            if data is not None:
+                break
+            time.sleep(10)
 
-        # Extraer el bloque JSON aunque el modelo añada texto extra alrededor
+        if data is None:
+            raise RuntimeError("Los servidores de Gemini están temporalmente ocupados. Reintenta en 1 minuto.")
+
+        texto_crudo = data["candidates"][0]["content"]["parts"][0]["text"].strip()
         coincidencia = re.search(r"\{[\s\S]*\}", texto_crudo)
         if not coincidencia:
-            print(f"[AVISO] Respuesta sin JSON válido en intento {intento}. Reintentando...")
             continue
 
         resultado = json.loads(coincidencia.group(0))
