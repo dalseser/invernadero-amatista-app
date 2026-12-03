@@ -1,8 +1,32 @@
 {
   "config": {
-    "ultimoDia": 0,
+    "ultimoDia": 1,
     "fechaInicio": "2026-12-03",
     "nombreInvernadero": "El Invernadero Amatista"
   },
-  "cartas": []
+  "cartas": [
+    {
+      "id": "flor-001",
+      "dia": 1,
+      "fecha": "2026-12-03",
+      "tipo": "sello_dorado",
+      "selloEmblema": "sinsajo",
+      "flor": {
+        "nombre": "Amapola Azul del Himalaya",
+        "nombreCientifico": "Meconopsis gakyidiana",
+        "significado": "Belleza etérea que florece en la quietud del silencio",
+        "imagen": "assets/flores/flor-001.webp",
+        "colorAcento": "#C084FC"
+      },
+      "carta": {
+        "dedicatoria": "Habitante de las alturas celestiales, esta joya botánica desafía lo cotidiano con su matiz imposible. Como tu presencia en mi vida, representa un milagro sereno que solo ocurre cuando el alma está lista para contemplar lo extraordinario. Eres mi hallazgo más preciado, la luz azul que ilumina los senderos más complejos con una suavidad que detiene el tiempo mismo.",
+        "notaSecreta": "P.D. Guardaré cada uno de tus pétalos en el rincón más dulce de mi memoria.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    }
+  ]
 }
