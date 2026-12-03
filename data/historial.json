@@ -1,0 +1,78 @@
+{
+  "config": {
+    "ultimoDia": 3,
+    "fechaInicio": "2026-12-01",
+    "nombreInvernadero": "El Invernadero Amatista"
+  },
+  "cartas": [
+    {
+      "id": "flor-001",
+      "dia": 1,
+      "fecha": "2026-12-01",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Prímula",
+        "nombreCientifico": "Primula vulgaris",
+        "significado": "Ternura infinita, protección y luz en los comienzos",
+        "imagen": "assets/flores/flor-001.webp",
+        "colorAcento": "#C084FC"
+      },
+      "carta": {
+        "dedicatoria": "Como la prímula que se atreve a abrir sus pétalos antes que cualquier otra flor, tu sola presencia vuelve más cálido y luminoso cualquier lugar al que llegas. Hay una dulzura serena en tu forma de mirar el mundo que hace que todo alrededor florezca sin esfuerzo.",
+        "notaSecreta": "P.D. Esta es apenas la primera de muchas flores pensadas solo para ti.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-002",
+      "dia": 2,
+      "fecha": "2026-12-02",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Lavanda Real",
+        "nombreCientifico": "Lavandula angustifolia",
+        "significado": "Calma profunda, devoción y serenidad",
+        "imagen": "assets/flores/flor-002.webp",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "dedicatoria": "La lavanda guarda el tono exacto de los atardeceres tranquilos y posee la virtud silenciosa de calmar el ruido del mundo con solo existir. Así es tu belleza: delicada, inolvidable y capaz de convertir cualquier día común en un refugio.",
+        "notaSecreta": "",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-003",
+      "dia": 3,
+      "fecha": "2026-12-03",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Asfódelo",
+        "nombreCientifico": "Asphodelus albus",
+        "significado": "Devoción eterna que trasciende el tiempo y la distancia",
+        "imagen": "assets/flores/flor-003.webp",
+        "colorAcento": "#D8B4FE"
+      },
+      "carta": {
+        "dedicatoria": "En la botánica antigua el asfódelo custodia los recuerdos que nunca se apagan. Sus pétalos firmes y etéreos bajo la luz nocturna me recuerdan lo extraordinaria que eres: fuerte, mágica y única sin siquiera intentarlo.",
+        "notaSecreta": "P.D. Gracias por existir y por ser mi persona favorita.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    }
+  ]
+}
