@@ -72,7 +72,7 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
         f"no frame, no text, no shadow outside the flower, 1:1 square aspect ratio."
     )
 
-    url = f"https://router.huggingface.co/hf-inference/models/{HF_IMAGE_MODEL}"
+    url = "https://" + f"router.huggingface.co/hf-inference/models/{HF_IMAGE_MODEL}"
     headers = {
         "Authorization": f"Bearer {HF_TOKEN}",
         "Content-Type": "application/json",
@@ -91,21 +91,37 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
     print(f"[OK] Imagen guardada: {ruta_salida}")
 
 
-def generar_texto_carta(flores_existentes: list[str], nuevo_dia: int, es_hito: bool) -> dict:
-    """Pide a Gemini una especie botánica irrepetible y su dedicatoria con posdata obligatoria."""
+def generar_texto_carta(cartas_previas: list[dict], nuevo_dia: int, es_hito: bool) -> dict:
+    """Pide a Gemini una especie botánica irrepetible y valida por código que no exista previamente."""
     if not GEMINI_API_KEY:
         raise RuntimeError("Falta la variable de entorno GEMINI_API_KEY.")
+
+    nombres_prohibidos = {c["flor"]["nombre"].strip().lower() for c in cartas_previas}
+    cientificos_prohibidos = {c["flor"]["nombreCientifico"].strip().lower() for c in cartas_previas}
+    flores_existentes = [
+        f"{c['flor']['nombre']} ({c['flor']['nombreCientifico']})" for c in cartas_previas
+    ]
 
     lista_evitar = ", ".join(flores_existentes) if flores_existentes else "ninguna"
     categoria_hoy = CATEGORIAS_BOTANICAS[nuevo_dia % len(CATEGORIAS_BOTANICAS)]
 
     instruccion_hito = (
-        "HOY ES UN DÍA LEGENDARIO (HITO ESPECIAL): Elige una flor mítica, simbólica o extraordinaria (como Asfódelo, Prímula nocturna, Katniss/Saeta de agua, Edelweiss o Diente de León dorado) con un mensaje aún más profundo."
+        "HOY ES UN DÍA LEGENDARIO (HITO ESPECIAL): Elige una flor mítica, simbólica o extraordinaria "
+        "(como Asfódelo, Prímula nocturna, Katniss/Saeta de agua, Edelweiss o Diente de León dorado) "
+        "con un mensaje aún más profundo."
         if es_hito
         else f"Hoy enfócate preferiblemente en la familia de: {categoria_hoy}."
     )
 
-    prompt = f"""
+    url = (
+        "https://"
+        + "generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+        + f"?key={GEMINI_API_KEY}"
+    )
+
+    # Hasta 3 intentos para garantizar por código que la especie sea 100% nueva
+    for intento in range(1, 4):
+        prompt = f"""
 Eres el guardián poético de "El Invernadero Amatista", un herbarium mágico digital creado como regalo romántico diario.
 Hoy corresponde crear la carta del Día {nuevo_dia}.
 {instruccion_hito}
@@ -126,29 +142,36 @@ REGLAS ESTRICTAS E INQUEBRANTABLES:
 5. Mantén un tono íntimo, sereno, elegante y natural, sin cursilerías exageradas.
 """
 
-    url = f"[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=){GEMINI_API_KEY}"
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.9},
-    }
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.9},
+        }
 
-    resp = requests.post(url, json=payload, timeout=45)
-    resp.raise_for_status()
-    data = resp.json()
+        resp = requests.post(url, json=payload, timeout=45)
+        resp.raise_for_status()
+        data = resp.json()
 
-    texto_crudo = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-    texto_limpio = re.sub(r"^```(?:json)?\s*|\s*```$", "", texto_crudo).strip()
-    resultado = json.loads(texto_limpio)
+        texto_crudo = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        texto_limpio = re.sub(r"^```(?:json)?\s*|\s*```$", "", texto_crudo).strip()
+        resultado = json.loads(texto_limpio)
 
-    # Respaldo de seguridad para garantizar que SIEMPRE haya posdata
-    posdata = resultado.get("notaSecreta", "").strip()
-    if not posdata:
-        posdata = f"P.D. Incluso entre mil flores, mis ojos siempre te buscarían a ti."
-    elif not posdata.startswith("P.D."):
-        posdata = f"P.D. {posdata}"
-    resultado["notaSecreta"] = posdata
+        nombre_nuevo = resultado.get("nombre", "").strip().lower()
+        cientifico_nuevo = resultado.get("nombreCientifico", "").strip().lower()
 
-    return resultado
+        if nombre_nuevo not in nombres_prohibidos and cientifico_nuevo not in cientificos_prohibidos:
+            # Respaldo de seguridad para garantizar que SIEMPRE haya posdata
+            posdata = resultado.get("notaSecreta", "").strip()
+            if not posdata:
+                posdata = "P.D. Incluso entre mil flores, mis ojos siempre te buscarían a ti."
+            elif not posdata.startswith("P.D."):
+                posdata = f"P.D. {posdata}"
+            resultado["notaSecreta"] = posdata
+            return resultado
+
+        print(f"[AVISO] Especie repetida detectada en intento {intento} ({nombre_nuevo}). Reintentando...")
+        lista_evitar += f", {resultado.get('nombre')} ({resultado.get('nombreCientifico')})"
+
+    raise RuntimeError("No se pudo obtener una especie botánica nueva tras 3 intentos.")
 
 
 def main():
@@ -176,16 +199,11 @@ def main():
     nuevo_dia = max((c["dia"] for c in cartas), default=0) + 1
     nuevo_id = f"flor-{nuevo_dia:03d}"
     ruta_imagen = f"{FLORES_DIR}/{nuevo_id}.webp"
-
-    # Lista doble (nombre común + científico) para impedir repeticiones al 100%
-    flores_usadas = [
-        f"{c['flor']['nombre']} ({c['flor']['nombreCientifico']})" for c in cartas
-    ]
     es_hito = (nuevo_dia % 7 == 0) or (nuevo_dia == 1)
 
     print(f"[INFO] Generando Día {nuevo_dia} ({HOY_STR}) -> {nuevo_id}...")
 
-    contenido = generar_texto_carta(flores_usadas, nuevo_dia, es_hito)
+    contenido = generar_texto_carta(cartas, nuevo_dia, es_hito)
     generar_imagen_flor(contenido["nombre"], contenido["nombreCientifico"], ruta_imagen)
 
     nueva_carta = {
