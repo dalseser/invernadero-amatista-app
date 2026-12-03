@@ -1,0 +1,44 @@
+name: Florecer Diario - El Invernadero Amatista
+
+on:
+  schedule:
+    # 05:05 UTC equivale a 00:05 AM en Lima, Perú (UTC-5)
+    - cron: '5 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generar-flor-diaria:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependencias
+        run: pip install requests pillow
+
+      - name: Ejecutar generador diario (1 flor + 1 carta)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/generar_dia.py
+
+      - name: Guardar nueva flor y carta en el repositorio
+        run: |
+          git config user.name "Guardian del Invernadero"
+          git config user.email "bot@invernadero-amatista.local"
+          git add data/historial.json assets/flores/
+          if ! git diff --staged --quiet; then
+            git commit -m "Nueva flor diaria ($(date -u +'%Y-%m-%d'))"
+            git push
+          else
+            echo "Sin cambios nuevos hoy."
+          fi
