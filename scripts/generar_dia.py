@@ -2,6 +2,7 @@ import io
 import json
 import os
 import re
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -61,7 +62,7 @@ def quitar_fondo_blanco(img: Image.Image, umbral: int = 242) -> Image.Image:
 
 
 def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: str):
-    """Genera 1 ilustración botánica en formato .webp con fondo transparente."""
+    """Genera 1 ilustración botánica en formato .webp con fondo transparente y reintentos ante saturación."""
     if not HF_TOKEN:
         raise RuntimeError("Falta la variable de entorno HF_TOKEN.")
 
@@ -79,8 +80,14 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
     }
     payload = {"inputs": prompt}
 
-    resp = requests.post(url, headers=headers, json=payload, timeout=90)
-    resp.raise_for_status()
+    for intento in range(1, 4):
+        resp = requests.post(url, headers=headers, json=payload, timeout=90)
+        if resp.status_code in (429, 502, 503, 504) and intento < 3:
+            print(f"[AVISO] Hugging Face ocupado ({resp.status_code}). Reintentando en 10s...")
+            time.sleep(10)
+            continue
+        resp.raise_for_status()
+        break
 
     imagen = Image.open(io.BytesIO(resp.content))
     imagen = imagen.resize((768, 768), Image.Resampling.LANCZOS)
@@ -91,8 +98,8 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
     print(f"[OK] Imagen guardada: {ruta_salida}")
 
 
-def obtener_url_gemini_activa() -> str:
-    """Detecta automáticamente un modelo Gemini Flash de texto habilitado en la API key."""
+def obtener_modelos_gemini_activos() -> list[str]:
+    """Obtiene la lista ordenada de modelos Gemini Flash de texto disponibles en la API key."""
     base_api = "https://" + "generativelanguage.googleapis.com/v1beta"
     url_modelos = f"{base_api}/models?key={GEMINI_API_KEY}"
     resp_modelos = requests.get(url_modelos, timeout=30)
@@ -116,16 +123,21 @@ def obtener_url_gemini_activa() -> str:
     if not candidatos:
         raise RuntimeError("No se encontró ningún modelo Gemini Flash de texto activo para esta API key.")
 
-    # Priorizar modelos principales (sin 'lite') si están disponibles
-    principales = [c for c in candidatos if "lite" not in c.lower()]
-    modelo_elegido = principales[0] if principales else candidatos[0]
+    # Priorizar modelos versionados estables antes que 'latest' o 'lite'
+    def prioridad(nombre: str) -> int:
+        n = nombre.lower()
+        if "latest" not in n and "lite" not in n:
+            return 0
+        if "lite" in n and "latest" not in n:
+            return 1
+        return 2
 
-    print(f"[INFO] Usando modelo activo: {modelo_elegido}")
-    return f"{base_api}/{modelo_elegido}:generateContent?key={GEMINI_API_KEY}"
+    candidatos.sort(key=prioridad)
+    return candidatos
 
 
 def generar_texto_carta(cartas_previas: list[dict], nuevo_dia: int, es_hito: bool) -> dict:
-    """Pide a Gemini una especie botánica irrepetible y valida por código que no exista previamente."""
+    """Pide a Gemini una especie botánica irrepetible con respaldo automático entre modelos."""
     if not GEMINI_API_KEY:
         raise RuntimeError("Falta la variable de entorno GEMINI_API_KEY.")
 
@@ -146,9 +158,9 @@ def generar_texto_carta(cartas_previas: list[dict], nuevo_dia: int, es_hito: boo
         else f"Hoy enfócate preferiblemente en la familia de: {categoria_hoy}."
     )
 
-    url = obtener_url_gemini_activa()
+    base_api = "https://" + "generativelanguage.googleapis.com/v1beta"
+    modelos_flash = obtener_modelos_gemini_activos()
 
-    # Hasta 3 intentos para garantizar por código que la especie sea 100% nueva
     for intento in range(1, 4):
         prompt = f"""
 Eres el guardián poético de "El Invernadero Amatista", un herbarium mágico digital creado como regalo romántico diario.
@@ -176,9 +188,21 @@ REGLAS ESTRICTAS E INQUEBRANTABLES:
             "generationConfig": {"temperature": 0.9},
         }
 
-        resp = requests.post(url, json=payload, timeout=45)
-        resp.raise_for_status()
-        data = resp.json()
+        data = None
+        for modelo in modelos_flash:
+            print(f"[INFO] Probando modelo: {modelo}")
+            url = f"{base_api}/{modelo}:generateContent?key={GEMINI_API_KEY}"
+            resp = requests.post(url, json=payload, timeout=45)
+            if resp.status_code in (429, 500, 502, 503, 504):
+                print(f"[AVISO] {modelo} ocupado ({resp.status_code}). Cambiando a modelo de respaldo...")
+                time.sleep(3)
+                continue
+            resp.raise_for_status()
+            data = resp.json()
+            break
+
+        if data is None:
+            raise RuntimeError("Todos los modelos Gemini Flash están temporalmente saturados. Reintenta en 1 minuto.")
 
         texto_crudo = data["candidates"][0]["content"]["parts"][0]["text"].strip()
         texto_limpio = re.sub(r"^```(?:json)?\s*|\s*```$", "", texto_crudo).strip()
@@ -188,7 +212,6 @@ REGLAS ESTRICTAS E INQUEBRANTABLES:
         cientifico_nuevo = resultado.get("nombreCientifico", "").strip().lower()
 
         if nombre_nuevo not in nombres_prohibidos and cientifico_nuevo not in cientificos_prohibidos:
-            # Respaldo de seguridad para garantizar que SIEMPRE haya posdata
             posdata = resultado.get("notaSecreta", "").strip()
             if not posdata:
                 posdata = "P.D. Incluso entre mil flores, mis ojos siempre te buscarían a ti."
