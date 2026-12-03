@@ -91,6 +91,29 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
     print(f"[OK] Imagen guardada: {ruta_salida}")
 
 
+def obtener_url_gemini_activa() -> str:
+    """Detecta automáticamente un modelo Gemini Flash habilitado en la API key."""
+    base_api = "https://" + "generativelanguage.googleapis.com/v1beta"
+    url_modelos = f"{base_api}/models?key={GEMINI_API_KEY}"
+    resp_modelos = requests.get(url_modelos, timeout=30)
+    resp_modelos.raise_for_status()
+    modelos_disponibles = resp_modelos.json().get("models", [])
+
+    modelo_elegido = None
+    for m in modelos_disponibles:
+        nombre_m = m.get("name", "")
+        metodos = m.get("supportedGenerationMethods", [])
+        if "flash" in nombre_m.lower() and "generateContent" in metodos:
+            modelo_elegido = nombre_m
+            break
+
+    if not modelo_elegido:
+        raise RuntimeError("No se encontró ningún modelo Gemini Flash activo para esta API key.")
+
+    print(f"[INFO] Usando modelo activo: {modelo_elegido}")
+    return f"{base_api}/{modelo_elegido}:generateContent?key={GEMINI_API_KEY}"
+
+
 def generar_texto_carta(cartas_previas: list[dict], nuevo_dia: int, es_hito: bool) -> dict:
     """Pide a Gemini una especie botánica irrepetible y valida por código que no exista previamente."""
     if not GEMINI_API_KEY:
@@ -113,11 +136,7 @@ def generar_texto_carta(cartas_previas: list[dict], nuevo_dia: int, es_hito: boo
         else f"Hoy enfócate preferiblemente en la familia de: {categoria_hoy}."
     )
 
-    url = (
-        "https://"
-        + "generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
-        + f"?key={GEMINI_API_KEY}"
-    )
+    url = obtener_url_gemini_activa()
 
     # Hasta 3 intentos para garantizar por código que la especie sea 100% nueva
     for intento in range(1, 4):
