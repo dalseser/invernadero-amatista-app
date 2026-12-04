@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 1,
+    "ultimoDia": 2,
     "fechaInicio": "2026-12-03",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -21,6 +21,29 @@
       "carta": {
         "dedicatoria": "Habitante de las alturas celestiales, esta joya botánica desafía lo cotidiano con su matiz imposible. Como tu presencia en mi vida, representa un milagro sereno que solo ocurre cuando el alma está lista para contemplar lo extraordinario. Eres mi hallazgo más preciado, la luz azul que ilumina los senderos más complejos con una suavidad que detiene el tiempo mismo.",
         "notaSecreta": "P.D. Guardaré cada uno de tus pétalos en el rincón más dulce de mi memoria.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-002",
+      "dia": 2,
+      "fecha": "2026-12-04",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Campanilla de los Andes",
+        "nombreCientifico": "Gentianella thyrsoidea",
+        "significado": "Serena fortaleza que florece en las alturas más puras",
+        "imagen": "assets/flores/flor-002.webp",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "dedicatoria": "Nacida en la quietud de las cumbres andinas, esta flor violeta desafía el viento frío revelando una belleza serena e inquebrantable. Así es tu luz: una presencia dulce y firme que abriga incluso en las alturas del invierno. Tu gracia transforma cualquier refugio en un santuario cálido, donde contemplar la vida junto a ti resulta un regalo infinito.",
+        "notaSecreta": "P.D. Guardé para ti la estrella más brillante de la cumbre esta noche.",
         "audioVoz": ""
       },
       "estado": {
