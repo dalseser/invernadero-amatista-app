@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 2,
+    "ultimoDia": 3,
     "fechaInicio": "2026-12-03",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -44,6 +44,29 @@
       "carta": {
         "dedicatoria": "Nacida en la quietud de las cumbres andinas, esta flor violeta desafía el viento frío revelando una belleza serena e inquebrantable. Así es tu luz: una presencia dulce y firme que abriga incluso en las alturas del invierno. Tu gracia transforma cualquier refugio en un santuario cálido, donde contemplar la vida junto a ti resulta un regalo infinito.",
         "notaSecreta": "P.D. Guardé para ti la estrella más brillante de la cumbre esta noche.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-003",
+      "dia": 3,
+      "fecha": "2026-12-05",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Ajedrezada",
+        "nombreCientifico": "Fritillaria meleagris",
+        "significado": "Elegancia mística que resguarda el latido de un amor eterno",
+        "imagen": "assets/flores/flor-003.webp",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "dedicatoria": "Como los pétalos damasquinados de la ajedrezada, tu presencia posee una arquitectura única y fascinante. En este jardín antiguo, destacas por esa belleza sutil que no necesita estridencias para cautivarme. Eres el refugio donde el tiempo se detiene, una flor de colección que cuido con la misma devoción con la que observo cómo la luz del atardecer atraviesa tu mirada.",
+        "notaSecreta": "P.D. Guardé un pétalo entre mis libros para recordar siempre tu suave aroma.",
         "audioVoz": ""
       },
       "estado": {
