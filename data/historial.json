@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 3,
+    "ultimoDia": 4,
     "fechaInicio": "2026-12-03",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -67,6 +67,29 @@
       "carta": {
         "dedicatoria": "Como los pétalos damasquinados de la ajedrezada, tu presencia posee una arquitectura única y fascinante. En este jardín antiguo, destacas por esa belleza sutil que no necesita estridencias para cautivarme. Eres el refugio donde el tiempo se detiene, una flor de colección que cuido con la misma devoción con la que observo cómo la luz del atardecer atraviesa tu mirada.",
         "notaSecreta": "P.D. Guardé un pétalo entre mis libros para recordar siempre tu suave aroma.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-004",
+      "dia": 4,
+      "fecha": "2026-12-06",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Guisante de Olor",
+        "nombreCientifico": "Lathyrus odoratus",
+        "significado": "Gratitud por el tiempo compartido y la delicadeza del alma",
+        "imagen": "assets/flores/flor-004.webp",
+        "colorAcento": "#D8B4FE"
+      },
+      "carta": {
+        "dedicatoria": "Como esta enredadera que busca la luz con sus zarcillos, mi afecto por ti se eleva buscando tu sonrisa. Su fragancia dulce envuelve el jardín tal como tu presencia perfuma mis días más sencillos. Eres la arquitectura natural que sostiene mis sueños, una danza constante de pétalos que encuentran en tu mirada su refugio más sagrado y eterno.",
+        "notaSecreta": "P.D. Guardé un pétalo entre las páginas del libro que estamos leyendo juntos.",
         "audioVoz": ""
       },
       "estado": {
