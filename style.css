@@ -1,11 +1,11 @@
 /* ==========================================================================
-   EL INVERNADERO AMATISTA — SISTEMA VISUAL, 3D Y EXPERIENCIA MÓVIL NATIVA
-   Paleta: Amatista, Lavanda, Papel de Herbario y Oro Viejo (Lumos & Nox)
-   Optimizado para 360px+, 100dvh, Safe Areas, Cero CLS y 60 FPS
+   EL INVERNADERO AMATISTA — SISTEMA VISUAL Y ANIMACIONES
+   Paleta: Amatista, Lavanda y Oro Viejo (Modo Lumos & Modo Nox)
+   Optimizado para experiencia móvil nativa (360px+), 60 FPS y CLS cero
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. TOKENS DE DISEÑO Y TEMAS (LUMOS / NOX)
+   1. TOKENS DE DISEÑO
    -------------------------------------------------------------------------- */
 :root {
   --font-display: 'Cinzel', Georgia, serif;
@@ -18,23 +18,14 @@
   --radius-pill: 999px;
 
   --nav-height: 70px;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
-
   --ease-magic: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-flip: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-flip: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  /* Papel fino de herbario compartido para la carta 3D y carta de bienvenida */
-  --paper-top: #f7f1e6;
-  --paper-bottom: #e8dcc6;
-  --paper-border: rgba(176, 132, 48, 0.62);
-  --paper-ink: #1f1233;
-  --paper-ink-soft: #4c3863;
-  --paper-accent: #7c4d9e;
+  --paper-ink: #221336;
+  --paper-ink-soft: #4e3b68;
   --paper-gold: #9a6e22;
+  --paper-violet: #6b21a8;
 }
 
 /* Modo Lumos: Crepúsculo Lavanda */
@@ -42,7 +33,7 @@
   --bg-base: #231936;
   --bg-gradient: radial-gradient(circle at 50% 12%, #4a2e78 0%, #271842 52%, #160d26 100%);
   --bg-image: url("assets/fondos/lumos.webp");
-  --bg-scrim: linear-gradient(180deg, rgba(35, 25, 54, 0.45) 0%, rgba(22, 13, 38, 0.74) 100%);
+  --bg-scrim: linear-gradient(180deg, rgba(35, 25, 54, 0.45) 0%, rgba(22, 13, 38, 0.72) 100%);
 
   --surface-card: #32234d;
   --surface-card-deep: #1e1333;
@@ -57,8 +48,8 @@
   --text-ui: #f5f0ff;
   --text-muted: #c4b5d9;
 
-  --glow-amethyst: 0 0 22px rgba(168, 85, 247, 0.36);
-  --glow-gold: 0 0 28px rgba(212, 175, 55, 0.46);
+  --glow-amethyst: 0 0 22px rgba(168, 85, 247, 0.35);
+  --glow-gold: 0 0 28px rgba(212, 175, 55, 0.45);
 }
 
 /* Modo Nox: Medianoche Ciruela */
@@ -66,7 +57,7 @@
   --bg-base: #0d0716;
   --bg-gradient: radial-gradient(circle at 50% 10%, #24103f 0%, #110720 55%, #07030d 100%);
   --bg-image: url("assets/fondos/nox.webp");
-  --bg-scrim: linear-gradient(180deg, rgba(13, 7, 22, 0.56) 0%, rgba(7, 3, 13, 0.84) 100%);
+  --bg-scrim: linear-gradient(180deg, rgba(13, 7, 22, 0.55) 0%, rgba(7, 3, 13, 0.82) 100%);
 
   --surface-card: #190e2b;
   --surface-card-deep: #0e071a;
@@ -79,14 +70,14 @@
   --accent-gold-bright: #fde68a;
 
   --text-ui: #ede9fe;
-  --text-muted: #a694bf;
+  --text-muted: #9e8bb8;
 
   --glow-amethyst: 0 0 28px rgba(192, 132, 252, 0.42);
   --glow-gold: 0 0 34px rgba(245, 199, 107, 0.55);
 }
 
 /* --------------------------------------------------------------------------
-   2. RESET, BASE MÓVIL NATIVA Y SEGURIDAD TÁCTIL
+   2. RESET Y BASE MÓVIL NATIVA
    -------------------------------------------------------------------------- */
 *,
 *::before,
@@ -122,15 +113,6 @@ body {
   display: none !important;
 }
 
-/* Prevenir zoom automático en iOS en cualquier campo futuro */
-input,
-textarea,
-select {
-  font-family: inherit;
-  font-size: 16px;
-  color: inherit;
-}
-
 button {
   font-family: inherit;
   color: inherit;
@@ -138,12 +120,19 @@ button {
   border: none;
   cursor: pointer;
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
 }
 
 button:focus-visible {
   outline: 2px solid var(--accent-gold);
   outline-offset: 2px;
+}
+
+/* Mínimo 16px en campos de formulario para evitar zoom automático en iOS */
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-size: 16px;
 }
 
 img {
@@ -152,7 +141,7 @@ img {
 }
 
 /* --------------------------------------------------------------------------
-   3. CAPAS ATMOSFÉRICAS (FONDO + PARTÍCULAS + NEBLINA)
+   3. CAPAS ATMOSFÉRICAS Y NEBLINA INTERACTIVA
    -------------------------------------------------------------------------- */
 .bg-layer {
   position: fixed;
@@ -175,7 +164,6 @@ img {
   pointer-events: none;
 }
 
-/* Escena 1A: Neblina Violeta Interactiva */
 .mist-overlay {
   position: fixed;
   inset: 0;
@@ -183,10 +171,9 @@ img {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 24px calc(24px + var(--safe-right)) calc(14dvh + var(--safe-bottom)) calc(24px + var(--safe-left));
+  padding: 24px 24px calc(15dvh + env(safe-area-inset-bottom));
   transition: opacity 0.45s ease-out;
   touch-action: none;
-  overscroll-behavior: contain;
 }
 
 .mist-overlay.cleared {
@@ -224,7 +211,7 @@ img {
 
 .mist-hint {
   font-family: var(--font-literary);
-  font-size: 1.25rem;
+  font-size: 1.22rem;
   font-style: italic;
   color: var(--text-ui);
   max-width: 280px;
@@ -233,7 +220,7 @@ img {
 }
 
 /* --------------------------------------------------------------------------
-   4. BARRA SUPERIOR (RELOJ LUNAR Y CONTROLES VECTORIALES)
+   4. BARRA SUPERIOR (SAFE AREA + CONTROLES)
    -------------------------------------------------------------------------- */
 .top-bar {
   position: relative;
@@ -242,7 +229,7 @@ img {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) 8px calc(14px + var(--safe-left));
+  padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));
   width: 100%;
   max-width: min(100vw, 600px);
   margin: 0 auto;
@@ -272,13 +259,13 @@ img {
 .lunar-meta {
   display: flex;
   flex-direction: column;
-  min-width: 0;
   line-height: 1.15;
+  min-width: 0;
 }
 
 .day-counter {
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--text-ui);
@@ -286,7 +273,7 @@ img {
 }
 
 .moon-name {
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -301,8 +288,8 @@ img {
 }
 
 .icon-btn {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -311,26 +298,16 @@ img {
   border: 1px solid rgba(192, 132, 252, 0.28);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  transition: transform 0.16s var(--ease-magic), border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.16s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .icon-btn:active {
   transform: scale(0.92);
 }
 
-.icon-btn.active {
-  border-color: var(--accent-amethyst);
-  box-shadow: var(--glow-amethyst);
-}
-
-.icon-btn.playing {
-  border-color: var(--accent-gold);
-  animation: pulseIconGold 2.6s ease-in-out infinite;
-}
-
 .icon-btn .ui-svg {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
   fill: none;
   stroke: var(--accent-lavender);
   stroke-width: 1.65;
@@ -339,10 +316,20 @@ img {
   transition: stroke 0.25s ease, filter 0.25s ease;
 }
 
+.icon-btn.active {
+  border-color: var(--accent-amethyst);
+  box-shadow: var(--glow-amethyst);
+}
+
 .icon-btn.active .ui-svg,
 .icon-btn.playing .ui-svg {
   stroke: var(--accent-gold);
   filter: drop-shadow(0 0 6px rgba(245, 199, 107, 0.55));
+}
+
+.icon-btn.playing {
+  border-color: var(--accent-gold);
+  animation: pulseIconGold 2.6s ease-in-out infinite;
 }
 
 :root[data-theme="nox"] .icon-lumos,
@@ -350,10 +337,10 @@ img {
   display: none;
 }
 
-/* Notificación mágica flotante (Toast) */
+/* Notificación flotante (Toast) */
 .magic-toast {
   position: fixed;
-  top: calc(68px + var(--safe-top));
+  top: calc(68px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
@@ -373,7 +360,7 @@ img {
 }
 
 /* --------------------------------------------------------------------------
-   5. ESCENARIO PRINCIPAL Y TRANSICIÓN DE ESCENAS
+   5. ESCENARIO PRINCIPAL Y TRANSICIONES DE ESCENA
    -------------------------------------------------------------------------- */
 .app-stage {
   position: relative;
@@ -386,7 +373,7 @@ img {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px calc(14px + var(--safe-right)) calc(var(--nav-height) + var(--safe-bottom) + 12px) calc(14px + var(--safe-left));
+  padding: 6px calc(14px + env(safe-area-inset-right)) calc(var(--nav-height) + env(safe-area-inset-bottom) + 12px) calc(14px + env(safe-area-inset-left));
   overflow: hidden;
 }
 
@@ -402,25 +389,21 @@ img {
 
 .scene.active {
   display: flex;
-  animation: sceneEnter 0.45s var(--ease-magic);
+  animation: sceneEnter 0.5s var(--ease-magic);
 }
 
 /* --------------------------------------------------------------------------
    6. ESTADOS GLOBALES: CARGA, VACÍO Y ERROR CON REINTENTO
    -------------------------------------------------------------------------- */
-.status-scene {
-  padding: 12px 0;
-}
-
 .status-card {
-  width: min(100%, 380px);
+  width: min(100%, 360px);
   padding: 28px 22px;
   border-radius: var(--radius-lg);
   background: var(--surface-glass);
-  border: 1px solid rgba(192, 132, 252, 0.32);
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(192, 132, 252, 0.3);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -429,65 +412,59 @@ img {
 }
 
 .status-icon {
-  font-size: 2.5rem;
+  font-size: 2.6rem;
   line-height: 1;
 }
 
 .status-title {
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--text-ui);
 }
 
 .status-message {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.5;
   color: var(--text-muted);
   max-width: 30ch;
 }
 
-/* Skeleton de carga suave */
 .status-skeleton-orb {
-  width: 68px;
-  height: 68px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
-  background: linear-gradient(110deg, rgba(192, 132, 252, 0.16) 25%, rgba(245, 199, 107, 0.3) 50%, rgba(192, 132, 252, 0.16) 75%);
-  background-size: 220% 100%;
-  animation: shimmerGlow 1.6s linear infinite;
+  background: linear-gradient(110deg, rgba(192, 132, 252, 0.16) 25%, rgba(245, 199, 107, 0.28) 50%, rgba(192, 132, 252, 0.16) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
 }
 
 .status-skeleton-line {
   height: 12px;
   border-radius: var(--radius-pill);
   background: linear-gradient(110deg, rgba(192, 132, 252, 0.14) 25%, rgba(233, 213, 255, 0.28) 50%, rgba(192, 132, 252, 0.14) 75%);
-  background-size: 220% 100%;
-  animation: shimmerGlow 1.6s linear infinite;
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
 }
 
-.status-skeleton-line.wide {
-  width: 72%;
-}
-
-.status-skeleton-line.short {
-  width: 48%;
-}
+.status-skeleton-line.wide { width: 72%; }
+.status-skeleton-line.short { width: 46%; }
 
 .retry-btn {
   margin-top: 6px;
-  min-height: 46px;
+  min-height: 44px;
   padding: 10px 24px;
   border-radius: var(--radius-pill);
   background: linear-gradient(135deg, #7e22ce 0%, #4c1d95 100%);
-  border: 1px solid rgba(245, 199, 107, 0.65);
-  color: #f5f0ff;
+  border: 1px solid rgba(245, 199, 107, 0.6);
+  color: #f8f5ff;
   font-family: var(--font-display);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0.06em;
-  box-shadow: 0 8px 22px rgba(76, 29, 149, 0.45);
-  transition: transform 0.16s var(--ease-magic), box-shadow 0.25s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  transition: transform 0.16s ease, box-shadow 0.25s ease;
 }
 
 .retry-btn:active {
@@ -498,24 +475,23 @@ img {
    7. ESCENA 0: CARTA INICIAL ESPECIAL DE BIENVENIDA (CARTA #0)
    -------------------------------------------------------------------------- */
 .welcome-scene {
-  padding: 4px 0;
+  justify-content: center;
 }
 
 .welcome-card {
   width: min(100%, 420px);
   max-height: 100%;
-  border-radius: var(--radius-lg);
-  padding: clamp(18px, 4.5vw, 26px) clamp(18px, 5vw, 28px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  border-radius: var(--radius-lg);
+  padding: clamp(22px, 5vw, 32px) clamp(22px, 6.5vw, 36px) clamp(18px, 4.5vw, 26px);
   background:
-    radial-gradient(circle at 50% 16%, rgba(168, 85, 247, 0.14), transparent 62%),
+    radial-gradient(circle at 50% 24%, rgba(255, 255, 255, 0.52), transparent 68%),
     url("assets/ui/carta-marco.webp") center/100% 100% no-repeat,
-    linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bottom) 100%);
-  color: var(--paper-ink);
-  border: 1.5px solid var(--paper-border);
+    linear-gradient(180deg, #f7f1e6 0%, #e7dcc7 100%);
+  border: 1px solid rgba(176, 132, 48, 0.65);
   box-shadow: 0 24px 52px rgba(0, 0, 0, 0.72);
+  color: var(--paper-ink);
   overflow: hidden;
 }
 
@@ -525,6 +501,8 @@ img {
   align-items: center;
   text-align: center;
   gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(34, 19, 54, 0.14);
   flex-shrink: 0;
 }
 
@@ -538,42 +516,41 @@ img {
 }
 
 .welcome-flower-frame {
-  width: clamp(92px, 24vw, 128px);
-  height: clamp(92px, 24vw, 128px);
-  aspect-ratio: 1 / 1;
+  width: clamp(82px, 20vw, 112px);
+  height: clamp(82px, 20vw, 112px);
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
+  flex-shrink: 0;
 }
 
 .welcome-flower-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 8px 16px rgba(59, 7, 100, 0.25));
+  filter: drop-shadow(0 8px 16px rgba(68, 28, 108, 0.28));
   animation: flowerBreeze 5.5s ease-in-out infinite;
 }
 
 .welcome-flower-fallback {
-  font-size: 3.8rem;
+  font-size: 3.6rem;
   line-height: 1;
 }
 
 .welcome-title {
   font-family: var(--font-display);
-  font-size: clamp(1.08rem, 4.2vw, 1.38rem);
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-size: clamp(1rem, 4.2vw, 1.28rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--paper-ink);
   line-height: 1.25;
 }
 
 .welcome-subtitle {
   font-family: var(--font-literary);
-  font-size: clamp(0.92rem, 3vw, 1.05rem);
+  font-size: 0.95rem;
   font-style: italic;
-  color: var(--paper-accent);
+  color: #7c4d9e;
 }
 
 .welcome-body {
@@ -582,29 +559,29 @@ img {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 6px 4px;
+  padding: 14px 4px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(124, 77, 158, 0.32) transparent;
+  scrollbar-color: rgba(107, 33, 168, 0.3) transparent;
 }
 
 .welcome-text {
   font-family: var(--font-literary);
-  font-size: clamp(1.12rem, 4.1vw, 1.28rem);
+  font-size: clamp(1.06rem, 3.6vw, 1.22rem);
   font-weight: 500;
   line-height: 1.62;
   color: var(--paper-ink);
   user-select: text;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .welcome-secret-box {
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, rgba(124, 77, 158, 0.12), rgba(212, 175, 55, 0.14));
-  border: 1px solid rgba(154, 110, 34, 0.35);
+  background: linear-gradient(135deg, rgba(107, 33, 168, 0.09), rgba(212, 175, 55, 0.14));
+  border: 1px solid rgba(124, 77, 158, 0.32);
   text-align: center;
 }
 
@@ -615,50 +592,45 @@ img {
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--paper-gold);
+  color: var(--paper-violet);
   margin-bottom: 4px;
 }
 
 .welcome-secret-text {
   font-family: var(--font-literary);
-  font-size: clamp(1rem, 3.6vw, 1.12rem);
+  font-size: 1.04rem;
   font-style: italic;
-  font-weight: 600;
-  color: #4c1d95;
+  color: #3b175c;
   line-height: 1.45;
   user-select: text;
 }
 
 .welcome-footer {
+  padding-top: 10px;
   flex-shrink: 0;
-  padding-top: 4px;
-}
-
-.welcome-cta-btn {
-  width: 100%;
 }
 
 /* --------------------------------------------------------------------------
-   8. ESCENA 1B: EL UMBRAL (RETRATO DEL BÚHO, SOBRE Y SELLO DE LACRE)
+   8. ESCENA 1B: EL UMBRAL (RETRATO DEL BÚHO, SOBRE Y SELLO MORADO)
    -------------------------------------------------------------------------- */
 .pending-badge {
   margin-bottom: 8px;
-  padding: 6px 14px;
+  padding: 5px 14px;
   border-radius: var(--radius-pill);
   background: rgba(168, 85, 247, 0.22);
   border: 1px solid var(--accent-amethyst);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 500;
   color: var(--accent-lavender);
   box-shadow: var(--glow-amethyst);
 }
 
-/* Retrato ovalado estilo Hogwarts con tamaño reservado */
+/* Retrato ovalado estilo Hogwarts con bordes difuminados */
 .owl-stage {
   position: relative;
-  height: clamp(168px, 28dvh, 265px);
+  height: clamp(165px, 29dvh, 275px);
   aspect-ratio: 3 / 4;
-  margin: 0 auto 1.2dvh;
+  margin: 0 auto 1.4dvh;
   padding: 12px 10px;
   border-radius: 50%;
   overflow: hidden;
@@ -692,32 +664,32 @@ img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  object-position: center center;
+  object-position: center;
   -webkit-mask-image: radial-gradient(ellipse 46% 47% at 50% 50%, #000 66%, transparent 98%);
   mask-image: radial-gradient(ellipse 46% 47% at 50% 50%, #000 66%, transparent 98%);
   animation: livingPortrait 6.5s ease-in-out infinite;
-  transform-origin: center center;
+  transform-origin: center;
 }
 
 .owl-fallback {
-  font-size: clamp(3.6rem, 11vw, 5.4rem);
+  font-size: clamp(3.6rem, 11vw, 5.2rem);
   line-height: 1;
   animation: floatGentle 4.5s ease-in-out infinite;
 }
 
 .scene-subtitle {
   font-family: var(--font-display);
-  font-size: clamp(0.84rem, 3.2vw, 1.08rem);
+  font-size: clamp(0.84rem, 2.8vw, 1.08rem);
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-align: center;
   color: var(--text-ui);
-  margin-bottom: 1.4dvh;
-  max-width: 92%;
+  margin-bottom: 1.6dvh;
+  padding: 0 8px;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
 }
 
-/* Sobre ilustrado real (assets/ui/sobre.webp) */
+/* Sobre ilustrado real */
 .envelope-card {
   position: relative;
   width: min(92vw, 440px);
@@ -730,14 +702,14 @@ img {
   overflow: visible;
   filter: drop-shadow(0 18px 34px rgba(4, 1, 10, 0.85));
   transition: transform 0.45s var(--ease-magic);
+  flex-shrink: 0;
 }
 
-.envelope-flap,
-.seal-hint {
+.envelope-flap {
   display: none;
 }
 
-/* Hoja de pergamino de herbario que emerge al romper el sello */
+/* Hoja de papel fino que emerge al romper el sello */
 .envelope-card::after {
   content: "❧";
   position: absolute;
@@ -775,12 +747,12 @@ img {
   transform: translateY(-48%) scale(1.01);
 }
 
-.envelope-card.opening .seal-btn {
+.envelope-card.opening .seal-btn,
+.envelope-card.opening .seal-hint {
   opacity: 0;
   transform: scale(0.8);
 }
 
-/* Sello de lacre centrado sobre la solapa */
 .seal-btn {
   position: relative;
   z-index: 4;
@@ -791,8 +763,7 @@ img {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
-  transition: transform 0.22s var(--ease-bounce), opacity 0.25s ease;
+  transition: transform 0.22s var(--ease-bounce), opacity 0.28s ease;
   touch-action: none;
 }
 
@@ -846,12 +817,26 @@ img {
 }
 
 .seal-emblem {
-  font-size: 2.4rem;
+  font-size: 2.3rem;
   pointer-events: none;
 }
 
+.seal-hint {
+  position: absolute;
+  bottom: -28px;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.3;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  transition: opacity 0.25s ease;
+}
+
 /* --------------------------------------------------------------------------
-   9. ESCENA 2 Y 3: LA CARTA 3D (ANVERSO BOTÁNICO + REVERSO ESTRUCTURADO)
+   9. ESCENA 2 Y 3: LA CARTA 3D (GIRO SUAVE + REVERSO ESTRUCTURADO)
    -------------------------------------------------------------------------- */
 .card-top-bar {
   width: min(100%, 420px);
@@ -871,11 +856,10 @@ img {
   background: var(--surface-glass);
   border: 1px solid rgba(192, 132, 252, 0.28);
   font-size: 0.76rem;
-  font-weight: 500;
   color: var(--text-ui);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  transition: transform 0.16s var(--ease-magic), border-color 0.25s ease;
+  transition: transform 0.16s ease;
 }
 
 .text-pill-btn:active {
@@ -906,7 +890,8 @@ img {
   background: var(--surface-glass);
   border: 1px solid rgba(192, 132, 252, 0.28);
   color: var(--text-muted);
-  transition: transform 0.22s var(--ease-bounce), color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.2s var(--ease-bounce), color 0.25s ease, box-shadow 0.25s ease;
+  flex-shrink: 0;
 }
 
 .fav-star-btn:active {
@@ -917,13 +902,12 @@ img {
   color: var(--accent-amethyst);
   border-color: var(--accent-amethyst);
   box-shadow: var(--glow-amethyst);
-  transform: scale(1.06);
 }
 
-/* Contenedor 3D con tamaño reservado estable (Cero Layout Shift) */
+/* Tamaño reservado para eliminar layout shift (CLS) al cargar la flor */
 .card-perspective {
   width: min(100%, 420px);
-  height: clamp(390px, 65dvh, 575px);
+  height: clamp(395px, 65dvh, 575px);
   perspective: 1200px;
   flex-shrink: 0;
 }
@@ -933,7 +917,7 @@ img {
   height: 100%;
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 0.75s var(--ease-flip);
+  transition: transform 0.78s var(--ease-flip);
   will-change: transform;
 }
 
@@ -950,19 +934,18 @@ img {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border: 1px solid var(--paper-border);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.72);
   overflow: hidden;
 }
 
-/* ANVERSO: Flor PNG transparente + nombre elegante sobre papel de herbario */
+/* ANVERSO: PAPEL DE HERBARIO + FLOR PNG SIN FONDO */
 .card-front {
-  padding: clamp(22px, 6%, 34px) clamp(20px, 7%, 36px) clamp(18px, 5.5%, 28px);
+  padding: clamp(24px, 6.5%, 36px) clamp(24px, 8%, 38px) clamp(20px, 5.5%, 30px);
   background:
-    radial-gradient(circle at 50% 34%, rgba(168, 85, 247, 0.14), transparent 62%),
+    radial-gradient(circle at 50% 36%, rgba(168, 85, 247, 0.14), transparent 62%),
     url("assets/ui/carta-marco.webp") center/100% 100% no-repeat,
-    linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bottom) 100%);
-  color: var(--paper-ink);
+    linear-gradient(180deg, #f7f1e6 0%, #eae0ce 100%);
+  border: 1px solid rgba(176, 132, 48, 0.58);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.72);
 }
 
 .card-ornament {
@@ -985,12 +968,11 @@ img {
   margin: 4px 0;
   cursor: pointer;
   transform-style: preserve-3d;
-  touch-action: manipulation;
 }
 
 .flower-glow {
   position: absolute;
-  width: clamp(140px, 46%, 225px);
+  width: clamp(140px, 44%, 230px);
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(192, 132, 252, 0.28) 0%, transparent 70%);
@@ -1004,11 +986,12 @@ img {
   z-index: 2;
   width: auto;
   height: auto;
-  max-width: 84%;
+  max-width: 86%;
   max-height: 92%;
   object-fit: contain;
+  background: transparent;
   transform-origin: bottom center;
-  filter: drop-shadow(0 12px 20px rgba(31, 18, 51, 0.28));
+  filter: drop-shadow(0 10px 18px rgba(34, 19, 54, 0.28));
   animation: flowerBreeze 5.2s ease-in-out infinite;
   will-change: transform;
 }
@@ -1022,7 +1005,6 @@ img {
   z-index: 2;
   font-size: 5.8rem;
   line-height: 1;
-  transform-origin: bottom center;
   animation: flowerBreeze 5.2s ease-in-out infinite;
 }
 
@@ -1033,61 +1015,67 @@ img {
   align-items: center;
   gap: 3px;
   flex-shrink: 0;
-  min-width: 0;
 }
 
 .flower-name {
   font-family: var(--font-display);
-  font-size: clamp(1.1rem, 4.4vw, 1.48rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: clamp(1.08rem, 4.2vw, 1.48rem);
+  font-weight: 600;
+  letter-spacing: 0.05em;
   color: var(--paper-ink);
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  max-width: 100%;
 }
 
 .flower-scientific {
   font-family: var(--font-literary);
-  font-size: clamp(0.9rem, 3vw, 1.08rem);
+  font-size: clamp(0.86rem, 2.8vw, 1.05rem);
   font-style: italic;
-  color: var(--paper-accent);
+  color: #7c4d9e;
 }
 
 .flower-meaning {
-  font-size: clamp(0.76rem, 2.6vw, 0.88rem);
+  font-size: clamp(0.75rem, 2.4vw, 0.88rem);
   color: var(--paper-ink-soft);
   line-height: 1.38;
   max-width: 94%;
-  margin: 3px 0 8px;
+  margin: 2px 0 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .flip-hint-btn {
-  padding: 10px 18px;
-  min-height: 44px;
+  padding: 9px 16px;
+  min-height: 42px;
   max-width: 100%;
   border-radius: var(--radius-pill);
-  background: rgba(88, 28, 135, 0.09);
-  border: 1px solid rgba(124, 77, 158, 0.38);
+  background: rgba(88, 28, 135, 0.08);
+  border: 1px solid rgba(124, 77, 158, 0.4);
   color: #3b175c;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  transition: transform 0.16s var(--ease-magic), background 0.25s ease;
+  transition: background 0.2s ease, transform 0.16s ease;
 }
 
 .flip-hint-btn:active {
   transform: scale(0.96);
 }
 
-/* REVERSO: Lenguaje de las flores arriba + Mensaje secreto destacado abajo */
+/* REVERSO: NOMBRE DE LA FLOR + SIGNIFICADO + MENSAJE SECRETO */
 .card-back {
   transform: rotateY(180deg);
-  padding: clamp(22px, 6%, 34px) clamp(20px, 7.5%, 38px) clamp(18px, 5.5%, 28px);
+  padding: clamp(24px, 6.5%, 36px) clamp(24px, 8.5%, 40px) clamp(20px, 5.5%, 30px);
   background:
     radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.48), transparent 72%),
     url("assets/ui/carta-marco.webp") center/100% 100% no-repeat,
     linear-gradient(180deg, #f5eee2 0%, #e5d8c1 100%);
   color: var(--paper-ink);
+  border: 1px solid rgba(176, 132, 48, 0.58);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.72);
 }
 
 .parchment-header {
@@ -1096,7 +1084,7 @@ img {
   justify-content: space-between;
   gap: 8px;
   padding-bottom: 10px;
-  border-bottom: 1px solid rgba(36, 20, 56, 0.14);
+  border-bottom: 1px solid rgba(34, 19, 54, 0.15);
   flex-shrink: 0;
 }
 
@@ -1104,7 +1092,6 @@ img {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: 2px;
 }
 
 .letter-date {
@@ -1117,9 +1104,10 @@ img {
 }
 
 .back-flower-title {
-  font-family: var(--font-literary);
+  font-family: var(--font-display);
   font-size: 0.96rem;
   font-weight: 600;
+  letter-spacing: 0.03em;
   color: var(--paper-ink);
   white-space: nowrap;
   overflow: hidden;
@@ -1129,13 +1117,13 @@ img {
 .flip-return-btn {
   padding: 6px 12px;
   min-height: 36px;
-  flex-shrink: 0;
   border-radius: var(--radius-pill);
-  background: rgba(36, 20, 56, 0.09);
+  background: rgba(34, 19, 54, 0.08);
   color: var(--paper-ink);
   font-size: 0.74rem;
   font-weight: 600;
-  transition: transform 0.16s var(--ease-magic), background 0.2s ease;
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
 }
 
 .flip-return-btn:active {
@@ -1151,13 +1139,11 @@ img {
   padding: 12px 2px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 14px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(107, 33, 168, 0.28) transparent;
+  scrollbar-color: rgba(107, 33, 168, 0.3) transparent;
 }
 
-/* Bloque superior/central: Floriografía */
 .floriography-block {
   display: flex;
   flex-direction: column;
@@ -1168,19 +1154,20 @@ img {
   font-family: var(--font-display);
   font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
-  color: var(--paper-accent);
+  color: #7c4d9e;
 }
 
+/* Tinta encantada palabra por palabra */
 .enchanted-text {
   font-family: var(--font-literary);
-  font-size: clamp(1.08rem, 3.8vw, 1.28rem);
+  font-size: clamp(1.06rem, 3.4vw, 1.26rem);
   font-weight: 500;
   line-height: 1.56;
   color: var(--paper-ink);
   user-select: text;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .enchanted-text .ink-word {
@@ -1199,7 +1186,7 @@ img {
   transform: translateY(0);
 }
 
-/* Sello de Voz (opcional) */
+/* Sello de voz opcional */
 .voice-note-zone {
   display: flex;
   justify-content: flex-start;
@@ -1217,65 +1204,54 @@ img {
   color: var(--paper-ink);
   font-size: 0.78rem;
   font-weight: 600;
-  transition: transform 0.16s var(--ease-magic);
-}
-
-.voice-btn:active {
-  transform: scale(0.96);
 }
 
 .voice-btn.playing {
   box-shadow: 0 0 16px rgba(212, 175, 55, 0.5);
 }
 
-/* Bloque inferior destacado: Mensaje secreto (~10 palabras) */
+/* Apartado inferior destacado: Mensaje secreto (~10 palabras) */
 .secret-zone {
   margin-top: auto;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, rgba(107, 33, 168, 0.1), rgba(212, 175, 55, 0.14));
-  border: 1px solid rgba(154, 110, 34, 0.36);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  background: linear-gradient(135deg, rgba(107, 33, 168, 0.08), rgba(212, 175, 55, 0.13));
+  border: 1px solid rgba(124, 77, 158, 0.32);
 }
 
 .secret-trigger {
-  display: inline-flex;
+  width: 100%;
+  min-height: 36px;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
   font-family: var(--font-display);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #5b21b6;
-  transition: transform 0.16s var(--ease-magic), background 0.2s ease;
+  color: var(--paper-violet);
+  border-radius: var(--radius-sm);
+  transition: background 0.2s ease, transform 0.16s ease;
 }
 
 .secret-trigger:active {
-  transform: scale(0.97);
   background: rgba(107, 33, 168, 0.1);
-}
-
-.secret-label-icon {
-  color: var(--paper-gold);
+  transform: scale(0.98);
 }
 
 .secret-text {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(107, 33, 168, 0.24);
   font-family: var(--font-literary);
-  font-size: clamp(1.04rem, 3.6vw, 1.18rem);
+  font-size: 1.06rem;
   font-style: italic;
-  font-weight: 600;
   text-align: center;
-  color: #3b0764;
+  color: #3b175c;
   line-height: 1.42;
   user-select: text;
-  overflow-wrap: anywhere;
   animation: fadeInSimple 0.4s ease;
 }
 
@@ -1290,7 +1266,7 @@ img {
   padding: 12px 18px;
   border-radius: var(--radius-pill);
   background: linear-gradient(135deg, #6b21a8 0%, #3b0764 100%);
-  border: 1px solid rgba(212, 175, 55, 0.58);
+  border: 1px solid rgba(212, 175, 55, 0.55);
   color: #f5f0ff;
   font-family: var(--font-display);
   font-size: 0.8rem;
@@ -1305,11 +1281,11 @@ img {
 }
 
 /* --------------------------------------------------------------------------
-   10. ESCENA 4: EL INVERNADERO (CÚPULAS Y CREAR RAMO)
+   10. ESCENA 4: EL INVERNADERO (CARTAS Y CREAR RAMO)
    -------------------------------------------------------------------------- */
 #scene-greenhouse {
   justify-content: flex-start;
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
 .greenhouse-header {
@@ -1325,12 +1301,11 @@ img {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
 }
 
 .shelf-title {
   font-family: var(--font-display);
-  font-size: clamp(1.12rem, 4.2vw, 1.32rem);
+  font-size: 1.2rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--text-ui);
@@ -1338,7 +1313,7 @@ img {
 
 .companion-owl img {
   width: 72px;
-  height: 56px;
+  height: 58px;
   object-fit: contain;
   filter: drop-shadow(0 6px 14px rgba(192, 132, 252, 0.45));
   animation: floatGentle 4.2s ease-in-out infinite;
@@ -1368,11 +1343,11 @@ img {
   font-size: 0.8rem;
   font-weight: 500;
   color: var(--text-muted);
-  transition: transform 0.16s var(--ease-magic), background 0.25s ease, color 0.25s ease;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.15s ease;
 }
 
 .switch-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .switch-btn.active {
@@ -1398,7 +1373,7 @@ img {
   display: none;
 }
 
-/* Paginación por Alas de 12 */
+/* Paginación por Alas */
 .wing-pagination {
   display: flex;
   align-items: center;
@@ -1406,7 +1381,7 @@ img {
   margin-bottom: 10px;
   padding: 4px 8px;
   border-radius: var(--radius-pill);
-  background: rgba(25, 14, 43, 0.48);
+  background: rgba(25, 14, 43, 0.45);
 }
 
 .wing-btn {
@@ -1418,7 +1393,7 @@ img {
 }
 
 .wing-btn:active {
-  transform: scale(0.92);
+  transform: scale(0.9);
 }
 
 .wing-label {
@@ -1428,11 +1403,11 @@ img {
   color: var(--text-muted);
 }
 
-/* Cuadrícula de Cúpulas de Cristal (3 columnas cómodas desde 360px) */
+/* Cuadrícula de Cartas / Cúpulas */
 .domes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(96px, 27vw, 128px), 1fr));
-  gap: clamp(10px, 2.5vw, 14px);
+  grid-template-columns: repeat(auto-fill, minmax(clamp(92px, 27vw, 128px), 1fr));
+  gap: clamp(10px, 2.5vw, 16px);
   padding: 4px 2px 16px;
 }
 
@@ -1441,7 +1416,6 @@ img {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 0;
   padding: 12px 6px 10px;
   border-radius: 52px 52px 14px 14px;
   background: linear-gradient(180deg, rgba(192, 132, 252, 0.14) 0%, rgba(25, 14, 43, 0.74) 78%, rgba(44, 24, 20, 0.86) 100%);
@@ -1467,7 +1441,7 @@ img {
 }
 
 .dome-flower {
-  height: clamp(68px, 11dvh, 94px);
+  height: clamp(64px, 10dvh, 92px);
   width: 100%;
   display: flex;
   align-items: center;
@@ -1476,16 +1450,16 @@ img {
 }
 
 .dome-flower img {
-  max-height: 94%;
-  max-width: 86%;
+  max-height: 95%;
+  max-width: 85%;
   object-fit: contain;
+  background: transparent;
   transform-origin: bottom center;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4));
   animation: flowerBreeze 6s ease-in-out infinite;
 }
 
 .dome-flower .dome-emoji {
-  font-size: 2.7rem;
+  font-size: 2.8rem;
   line-height: 1;
   transform-origin: bottom center;
   animation: flowerBreeze 6s ease-in-out infinite;
@@ -1528,7 +1502,7 @@ img {
   text-shadow: var(--glow-amethyst);
 }
 
-/* Vista 2: Apartado "Crear ramo" (PNG transparentes + gestos aislados) */
+/* Vista 2: Apartado "Crear Ramo" con envoltorio y lazo */
 .bouquet-view {
   overflow: hidden;
 }
@@ -1536,58 +1510,108 @@ img {
 .bouquet-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 2px 0 10px;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 4px 0 10px;
   flex-shrink: 0;
 }
 
 .bouquet-title {
   font-family: var(--font-literary);
-  font-size: clamp(1.12rem, 4vw, 1.35rem);
+  font-size: 1.3rem;
   font-style: italic;
-  color: var(--accent-gold-bright);
-  flex: 1;
   text-align: center;
+  color: var(--accent-gold-bright);
 }
 
 .bouquet-reset-btn {
   padding: 6px 12px;
-  min-height: 36px;
+  min-height: 34px;
   border-radius: var(--radius-pill);
   background: var(--surface-glass);
-  border: 1px solid rgba(245, 199, 107, 0.36);
+  border: 1px solid rgba(245, 199, 107, 0.42);
   color: var(--accent-lavender);
   font-size: 0.72rem;
   font-weight: 500;
-  white-space: nowrap;
-  transition: transform 0.16s var(--ease-magic);
+  transition: transform 0.16s ease;
 }
 
 .bouquet-reset-btn:active {
   transform: scale(0.95);
 }
 
-/* Lienzo táctil aislado: evita arrastrar la página al mover flores */
 .bouquet-stage {
   position: relative;
   flex: 1;
-  min-height: 270px;
+  min-height: 290px;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-lg);
-  background: radial-gradient(circle at 50% 48%, rgba(168, 85, 247, 0.2), rgba(13, 7, 22, 0.56));
-  border: 1px solid rgba(192, 132, 252, 0.24);
+  background:
+    radial-gradient(circle at 50% 44%, rgba(192, 132, 252, 0.24) 0%, rgba(44, 21, 74, 0.42) 48%, rgba(13, 7, 22, 0.72) 100%);
+  border: 1.5px solid rgba(245, 199, 107, 0.36);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 6px rgba(13, 7, 22, 0.45),
+    inset 0 0 0 7px rgba(245, 199, 107, 0.18),
+    inset 0 0 36px rgba(168, 85, 247, 0.14);
   overflow: hidden;
   touch-action: none;
   overscroll-behavior: contain;
 }
 
+.bouquet-stage::before,
+.bouquet-stage::after {
+  content: "✦";
+  position: absolute;
+  top: 12px;
+  font-size: 0.85rem;
+  color: rgba(245, 199, 107, 0.52);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.bouquet-stage::before { left: 16px; }
+.bouquet-stage::after { right: 16px; }
+
+.bouquet-wrap {
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(185px, 52vw, 245px);
+  height: clamp(148px, 27dvh, 200px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.bouquet-wrap-back {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(8% 10%, 50% 0%, 92% 10%, 66% 100%, 34% 100%);
+  background: linear-gradient(180deg, rgba(244, 232, 212, 0.24) 0%, rgba(126, 78, 168, 0.34) 55%, rgba(49, 20, 82, 0.72) 100%);
+  border-top: 1px solid rgba(245, 199, 107, 0.48);
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+}
+
+.bouquet-wrap-front {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 0;
+  height: 54%;
+  clip-path: polygon(0% 0%, 50% 28%, 100% 0%, 72% 100%, 28% 100%);
+  background: linear-gradient(180deg, rgba(88, 28, 135, 0.72) 0%, rgba(36, 14, 62, 0.94) 100%);
+  box-shadow: inset 0 2px 10px rgba(245, 199, 107, 0.28);
+  z-index: 16;
+}
+
 .bouquet-flower {
   position: absolute;
-  bottom: 22%;
+  bottom: 24%;
   padding: 0;
   background: transparent;
   border: none;
@@ -1625,14 +1649,44 @@ img {
 
 .bouquet-ribbon {
   position: absolute;
-  bottom: 13%;
-  width: 112px;
-  height: 26px;
+  bottom: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 18px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, #581c87, #a855f7, #d4af37, #a855f7, #581c87);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), var(--glow-amethyst);
-  z-index: 20;
+  background: linear-gradient(90deg, #4c1d95 0%, #9333ea 35%, #f5c76b 50%, #9333ea 65%, #4c1d95 100%);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58), 0 0 18px rgba(192, 132, 252, 0.45);
+  z-index: 22;
   pointer-events: none;
+}
+
+.bouquet-ribbon::before,
+.bouquet-ribbon::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  width: 16px;
+  height: 36px;
+  background: linear-gradient(180deg, #a855f7 0%, #581c87 100%);
+  border: 1px solid rgba(245, 199, 107, 0.42);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  z-index: -1;
+}
+
+.bouquet-ribbon::before { left: 24px; transform: rotate(16deg); }
+.bouquet-ribbon::after { right: 24px; transform: rotate(-16deg); }
+
+.bouquet-ribbon-knot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fde68a 0%, #d4af37 55%, #78350f 100%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
 }
 
 .bouquet-hint {
@@ -1640,13 +1694,13 @@ img {
   font-size: 0.78rem;
   color: var(--text-muted);
   margin-top: 10px;
-  line-height: 1.45;
-  padding: 0 8px;
+  line-height: 1.4;
+  padding: 0 10px;
   flex-shrink: 0;
 }
 
 /* --------------------------------------------------------------------------
-   11. ORBE DE LUZ VIOLETA Y NAVEGACIÓN INFERIOR (ZONA DEL PULGAR)
+   11. ORBE DE LUZ Y NAVEGACIÓN INFERIOR (SAFE AREA)
    -------------------------------------------------------------------------- */
 .light-orb {
   position: fixed;
@@ -1671,7 +1725,7 @@ img {
   display: flex;
   justify-content: center;
   gap: 12px;
-  padding: 10px calc(16px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  padding: 10px calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   background: linear-gradient(180deg, transparent 0%, rgba(13, 7, 22, 0.9) 45%);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -1680,7 +1734,7 @@ img {
 .nav-btn {
   flex: 1;
   max-width: clamp(148px, 44vw, 220px);
-  min-height: 48px;
+  min-height: 46px;
   padding: 8px 14px;
   border-radius: var(--radius-pill);
   display: flex;
@@ -1692,7 +1746,7 @@ img {
   color: var(--text-muted);
   font-size: clamp(0.78rem, 2.5vw, 0.9rem);
   font-weight: 500;
-  transition: transform 0.16s var(--ease-magic), background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.16s ease;
 }
 
 .nav-btn:active {
@@ -1711,83 +1765,45 @@ img {
 }
 
 /* --------------------------------------------------------------------------
-   12. ESTADOS HOVER EXCLUSIVOS PARA PUNTERO FINO (CERO HOVER PEGADO EN MÓVIL)
+   12. ESTADOS HOVER EXCLUSIVOS DE ESCRITORIO
    -------------------------------------------------------------------------- */
 @media (hover: hover) and (pointer: fine) {
   .icon-btn:hover {
     border-color: var(--accent-gold);
+    transform: translateY(-1px);
   }
-
   .icon-btn:hover .ui-svg {
     stroke: var(--accent-gold);
     filter: drop-shadow(0 0 6px rgba(245, 199, 107, 0.55));
   }
-
-  .text-pill-btn:hover,
-  .nav-btn:hover,
-  .bouquet-reset-btn:hover {
-    border-color: var(--accent-amethyst);
-    color: var(--text-ui);
-  }
-
-  .flip-hint-btn:hover {
-    background: rgba(88, 28, 135, 0.15);
-  }
-
-  .flip-return-btn:hover {
-    background: rgba(36, 20, 56, 0.14);
-  }
-
+  .flip-hint-btn:hover { background: rgba(88, 28, 135, 0.15); }
   .save-btn:hover,
-  .retry-btn:hover {
-    box-shadow: 0 10px 26px rgba(107, 33, 168, 0.52);
-  }
-
-  .dome-card:hover {
-    transform: translateY(-3px);
-    border-color: var(--accent-gold);
-  }
+  .retry-btn:hover { box-shadow: 0 10px 24px rgba(107, 33, 168, 0.5); }
+  .dome-card:hover { transform: translateY(-3px); border-color: var(--accent-gold); }
+  .nav-btn:hover:not(.active) { color: var(--text-ui); border-color: rgba(192, 132, 252, 0.45); }
 }
 
 /* --------------------------------------------------------------------------
-   13. KEYFRAMES DE ANIMACIÓN (60 FPS GPU)
+   13. KEYFRAMES
    -------------------------------------------------------------------------- */
 @keyframes sceneEnter {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes floatGentle {
-  0%, 100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(0, -7px, 0);
-  }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -7px, 0); }
 }
 
 @keyframes livingPortrait {
-  0%, 100% {
-    transform: scale(0.98) translate3d(0, 0, 0) rotate(0deg);
-  }
-  50% {
-    transform: scale(1.02) translate3d(0, -3px, 0) rotate(0.7deg);
-  }
+  0%, 100% { transform: scale(0.98) translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: scale(1.02) translate3d(0, -3px, 0) rotate(0.7deg); }
 }
 
 @keyframes flowerBreeze {
-  0%, 100% {
-    transform: rotate(-1.6deg) scale(1);
-  }
-  50% {
-    transform: rotate(1.8deg) scale(1.018);
-  }
+  0%, 100% { transform: rotate(-1.6deg) scale(1); }
+  50% { transform: rotate(1.8deg) scale(1.02); }
 }
 
 @keyframes petalSwayTap {
@@ -1808,11 +1824,6 @@ img {
   50% { opacity: 1; transform: translateY(-4px); }
 }
 
-@keyframes shimmerGlow {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
 @keyframes toastIn {
   from { opacity: 0; transform: translate(-50%, -10px); }
   to { opacity: 1; transform: translate(-50%, 0); }
@@ -1823,43 +1834,27 @@ img {
   to { opacity: 1; }
 }
 
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 /* --------------------------------------------------------------------------
    14. AJUSTES RESPONSIVOS (PANTALLAS DE 360px, COMPACTAS Y TABLETS)
    -------------------------------------------------------------------------- */
-@media (max-width: 380px) {
-  .top-bar {
-    padding-left: calc(10px + var(--safe-left));
-    padding-right: calc(10px + var(--safe-right));
-  }
-
-  .lunar-widget {
-    padding: 5px 10px 5px 7px;
-    gap: 7px;
-  }
-
-  .icon-btn {
-    width: 40px;
-    height: 40px;
-  }
-
-  .card-perspective {
-    height: clamp(360px, 64dvh, 520px);
-  }
+@media (max-width: 375px) {
+  .top-bar { padding-left: 10px; padding-right: 10px; }
+  .icon-btn { width: 38px; height: 38px; }
+  .card-front,
+  .card-back { padding: 22px 20px 18px; }
+  .welcome-card { padding: 20px 18px 16px; }
+  .card-perspective { height: clamp(370px, 64dvh, 520px); }
 }
 
 @media (max-height: 670px) {
-  .owl-stage {
-    height: clamp(135px, 23dvh, 185px);
-  }
-
-  .card-perspective {
-    height: clamp(340px, 61dvh, 470px);
-  }
-
-  .welcome-flower-frame {
-    width: 84px;
-    height: 84px;
-  }
+  .owl-stage { height: clamp(130px, 23dvh, 175px); }
+  .card-perspective { height: 61dvh; }
+  .welcome-flower-frame { width: 72px; height: 72px; }
 }
 
 @media (min-width: 768px) {
