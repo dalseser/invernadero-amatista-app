@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 4,
+    "ultimoDia": 5,
     "fechaInicio": "2026-12-03",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -90,6 +90,29 @@
       "carta": {
         "dedicatoria": "Como esta enredadera que busca la luz con sus zarcillos, mi afecto por ti se eleva buscando tu sonrisa. Su fragancia dulce envuelve el jardín tal como tu presencia perfuma mis días más sencillos. Eres la arquitectura natural que sostiene mis sueños, una danza constante de pétalos que encuentran en tu mirada su refugio más sagrado y eterno.",
         "notaSecreta": "P.D. Guardé un pétalo entre las páginas del libro que estamos leyendo juntos.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-005",
+      "dia": 5,
+      "fecha": "2026-12-07",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Borraja",
+        "nombreCientifico": "Borago officinalis",
+        "significado": "Coraje sereno que disipa las sombras para devolver la alegría al corazón herido.",
+        "imagen": "assets/flores/flor-005.png",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "dedicatoria": "Bajo el nombre de borraja se esconde una estrella de cinco puntas capaz de sanar melancolías antiguas. Tu amor posee esa misma alquimia curativa; es el bálsamo que restaura mi coraje y convierte cada incertidumbre en una certeza luminosa. Eres el remedio más dulce que la naturaleza ha dispuesto para que mi alma siempre encuentre su centro.",
+        "notaSecreta": "P.D. He dejado una infusión de calma esperándote junto a la ventana esta mañana.",
         "audioVoz": ""
       },
       "estado": {
