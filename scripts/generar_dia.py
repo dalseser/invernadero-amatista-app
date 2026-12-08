@@ -7,30 +7,29 @@ import time
 import unicodedata
 import urllib.parse
 from collections import deque
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import requests
 from PIL import Image
 
-# =============================================================================
-# CONFIGURACIÓN GLOBAL Y CONSTANTES
-# =============================================================================
-
-TZ_PERU = timezone(timedelta(hours=-5))
+# --- CONFIGURACIÓN Y CANDADO DE ZONA HORARIA (LIMA, PERÚ) ---
+TZ_PERU = ZoneInfo("America/Lima")
 HOY_STR = datetime.now(TZ_PERU).strftime("%Y-%m-%d")
 
-HISTORIAL_PATH = os.path.join("data", "historial.json")
-FLORES_DIR = os.path.join("assets", "flores").replace("\\", "/")
+HISTORIAL_PATH = "data/historial.json"
+FLORES_DIR = "assets/flores"
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 HF_TOKEN = os.environ.get("HF_TOKEN", "").strip()
-HF_IMAGE_MODEL = os.environ.get("HF_IMAGE_MODEL", "black-forest-labs/FLUX.1-schnell").strip()
+HF_IMAGE_MODEL = "black-forest-labs/FLUX.1-schnell"
 
-# Resiliencia de red: (connect_timeout, read_timeout) y backoff progresivo
+# --- CONFIGURACIÓN DE RED, REINTENTOS Y UNICIDAD ---
+# (15s de timeout de conexión, 120s de timeout de lectura)
 API_TIMEOUT = (15, 120)
 MAX_REINTENTOS_HTTP = 3
 PAUSA_BASE_SEGUNDOS = 5
-CODIGOS_TEMPORALES = {408, 429, 500, 502, 503, 504}
+CODIGOS_TEMPORALES = {429, 500, 502, 503, 504}
 
 # Número máximo de regeneraciones automáticas si se detecta una flor o texto repetido/parecido
 MAX_INTENTOS_UNICIDAD = 6
@@ -69,33 +68,16 @@ def es_carta_bienvenida(carta: dict) -> bool:
 
 
 def cargar_historial() -> dict:
-    """Lee todo el historial existente en data/historial.json o inicializa estructura segura."""
-    if not os.path.exists(HISTORIAL_PATH):
-        return {
-            "config": {"ultimoDia": 0},
-            "cartas": [],
-        }
+    """Lee todo el historial existente en data/historial.json."""
     with open(HISTORIAL_PATH, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    if "config" not in data or not isinstance(data["config"], dict):
-        data["config"] = {"ultimoDia": 0}
-    if "cartas" not in data or not isinstance(data["cartas"], list):
-        data["cartas"] = []
-    return data
+        return json.load(f)
 
 
 def guardar_historial(data: dict) -> None:
-    """
-    Guarda el historial en data/historial.json de forma atómica (archivo temporal + replace)
-    para evitar corrupción del JSON ante interrupciones inesperadas.
-    """
-    directorio = os.path.dirname(HISTORIAL_PATH)
-    if directorio:
-        os.makedirs(directorio, exist_ok=True)
-    ruta_tmp = f"{HISTORIAL_PATH}.tmp"
-    with open(ruta_tmp, "w", encoding="utf-8") as f:
+    """Guarda el historial en data/historial.json asegurando directorio y UTF-8."""
+    os.makedirs(os.path.dirname(HISTORIAL_PATH), exist_ok=True)
+    with open(HISTORIAL_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
-    os.replace(ruta_tmp, HISTORIAL_PATH)
 
 
 # =============================================================================
@@ -205,7 +187,7 @@ def calcular_similitud(texto_a: str, texto_b: str) -> float:
     return max(ratio_seq, jaccard)
 
 
-def extraer_registros_prohibidos(cartas_flores: list[dict]) -> dict:
+def extraer_registros_prohibidos(cartas_existentes: list[dict]) -> dict:
     """
     Extrae absolutamente todas las flores, nombres científicos, significados,
     descripciones florales y mensajes secretos ya existentes en data/historial.json.
@@ -215,7 +197,7 @@ def extraer_registros_prohibidos(cartas_flores: list[dict]) -> dict:
     descripciones = []
     mensajes_secretos = []
 
-    for c in cartas_flores:
+    for c in cartas_existentes:
         flor = c.get("flor", {})
         carta = c.get("carta", {})
 
@@ -248,7 +230,7 @@ def extraer_registros_prohibidos(cartas_flores: list[dict]) -> dict:
     }
 
 
-def validar_unicidad_absoluta(candidato: dict, cartas_flores: list[dict]) -> tuple[bool, str]:
+def validar_unicidad_absoluta(candidato: dict, cartas_existentes: list[dict]) -> tuple[bool, str]:
     """
     Verifica en Python que ni la flor ni ninguno de sus textos existan o se parezcan
     a una entrada previa de data/historial.json.
@@ -258,7 +240,7 @@ def validar_unicidad_absoluta(candidato: dict, cartas_flores: list[dict]) -> tup
     cand_cientifico = normalizar_texto(candidato["nombreCientifico"])
     cand_genero = cand_cientifico.split()[0] if cand_cientifico else ""
 
-    for previa in cartas_flores:
+    for previa in cartas_existentes:
         flor_prev = previa.get("flor", {})
         carta_prev = previa.get("carta", {})
         prev_id = previa.get("id", "desconocida")
@@ -308,10 +290,7 @@ def validar_unicidad_absoluta(candidato: dict, cartas_flores: list[dict]) -> tup
 # =============================================================================
 
 def _limpiar_halos_alpha(img: Image.Image, umbral_ruido: int = 12) -> Image.Image:
-    """
-    Elimina píxeles residuales casi invisibles y recorta márgenes vacíos con un leve
-    margen de seguridad para que la caja táctil en 'crear ramo' coincida con la flor.
-    """
+    """Elimina píxeles residuales casi invisibles para superponer flores limpiamente en 'crear ramo'."""
     img = img.convert("RGBA")
     datos = img.getdata()
     limpios = [
@@ -319,16 +298,6 @@ def _limpiar_halos_alpha(img: Image.Image, umbral_ruido: int = 12) -> Image.Imag
         for r, g, b, a in datos
     ]
     img.putdata(limpios)
-
-    bbox = img.getbbox()
-    if bbox:
-        pad = 12
-        x0 = max(0, bbox[0] - pad)
-        y0 = max(0, bbox[1] - pad)
-        x1 = min(img.width, bbox[2] + pad)
-        y1 = min(img.height, bbox[3] + pad)
-        img = img.crop((x0, y0, x1, y1))
-
     return img
 
 
@@ -487,12 +456,10 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
     if ext.lower() != ".png":
         ruta_salida = f"{base}.png"
 
-    directorio_salida = os.path.dirname(ruta_salida)
-    if directorio_salida:
-        os.makedirs(directorio_salida, exist_ok=True)
+    os.makedirs(os.path.dirname(ruta_salida), exist_ok=True)
     imagen_transparente.save(ruta_salida, format="PNG", optimize=True)
     print(f"[OK] Imagen PNG con fondo transparente guardada: {ruta_salida}")
-    return ruta_salida.replace("\\", "/")
+    return ruta_salida
 
 
 # =============================================================================
@@ -585,16 +552,16 @@ def _validar_y_normalizar_carta(resultado: dict) -> dict | None:
     }
 
 
-def generar_texto_carta(cartas_flores: list[dict], nuevo_dia: int, es_hito: bool) -> dict:
+def generar_texto_carta(cartas_existentes: list[dict], nuevo_dia: int, es_hito: bool) -> dict:
     """
-    Lee todo el historial de flores previas, inyecta todas las especies y textos existentes
-    como lista estrictamente prohibida en el prompt y valida en Python que la respuesta sea
-    100 % inédita, regenerando automáticamente si detecta cualquier repetición o parecido.
+    Lee todo el historial existente (incluida la Rosa del Día 0), inyecta todas las especies
+    y textos como lista estrictamente prohibida en el prompt y valida en Python que la respuesta
+    sea 100 % inédita, regenerando automáticamente si detecta cualquier repetición o parecido.
     """
     if not GEMINI_API_KEY:
         raise RuntimeError("Falta la variable de entorno GEMINI_API_KEY.")
 
-    prohibidos = extraer_registros_prohibidos(cartas_flores)
+    prohibidos = extraer_registros_prohibidos(cartas_existentes)
     flores_prohibidas = list(prohibidos["flores"])
     significados_prohibidos = list(prohibidos["significados"])
     descripciones_prohibidas = list(prohibidos["descripciones"])
@@ -714,7 +681,7 @@ Hoy corresponde crear la carta del Día {nuevo_dia}.
             )
             continue
 
-        es_inedito, motivo = validar_unicidad_absoluta(resultado, cartas_flores)
+        es_inedito, motivo = validar_unicidad_absoluta(resultado, cartas_existentes)
         if es_inedito:
             print(f"[OK] Carta 100 % inédita validada: {resultado['nombre']} ({resultado['nombreCientifico']}).")
             return resultado
@@ -740,8 +707,8 @@ def main() -> None:
     cartas_bienvenida = [c for c in cartas if es_carta_bienvenida(c)]
     cartas_flores = [c for c in cartas if not es_carta_bienvenida(c)]
 
-    # 0. Si faltan imágenes de días previos (solo en cartas florales), las completa como PNG transparente
-    for carta in cartas_flores:
+    # 0. Si faltan imágenes (incluida la Rosa del Día 0), las genera una sola vez como PNG transparente
+    for carta in cartas:
         ruta_img = carta.get("flor", {}).get("imagen", "")
         if ruta_img and not os.path.exists(ruta_img):
             print(f"[INFO] Generando ilustración pendiente para {carta['id']}...")
@@ -771,7 +738,8 @@ def main() -> None:
 
     print(f"[INFO] Generando Día {nuevo_dia} ({HOY_STR}) -> {nuevo_id}...")
 
-    contenido = generar_texto_carta(cartas_flores, nuevo_dia, es_hito)
+    # Se pasa toda la lista 'cartas' para evitar repetir incluso la Rosa del Día 0
+    contenido = generar_texto_carta(cartas, nuevo_dia, es_hito)
     ruta_imagen_final = generar_imagen_flor(
         contenido["nombre"],
         contenido["nombreCientifico"],
