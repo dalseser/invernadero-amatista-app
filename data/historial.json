@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 0,
+    "ultimoDia": 1,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -29,6 +29,31 @@
       "estado": {
         "abierta": false,
         "favorita": true
+      }
+    },
+    {
+      "id": "flor-001",
+      "dia": 1,
+      "fecha": "2026-12-07",
+      "tipo": "sello_dorado",
+      "selloEmblema": "sinsajo",
+      "flor": {
+        "nombre": "Edelweiss",
+        "nombreCientifico": "Leontopodium alpinum",
+        "significado": "Devoción eterna y el valor de alcanzar lo extraordinario",
+        "imagen": "assets/flores/flor-001.png",
+        "colorAcento": "#D8B4FE"
+      },
+      "carta": {
+        "descripcionFloral": "Conocida como la estrella de las nieves, esta pequeña flor de pétalos lanudos desafía las cumbres más gélidas de los Alpes. En la floriografía, el Edelweiss simboliza la devoción más pura y el coraje inquebrantable. Entregarla significa que no existen alturas imposibles ni fríos capaces de detener el deseo de proteger lo que es verdaderamente valioso.",
+        "mensajeSecreto": "Por ti escalaría cualquier montaña para verte siempre brillar.",
+        "dedicatoria": "Conocida como la estrella de las nieves, esta pequeña flor de pétalos lanudos desafía las cumbres más gélidas de los Alpes. En la floriografía, el Edelweiss simboliza la devoción más pura y el coraje inquebrantable. Entregarla significa que no existen alturas imposibles ni fríos capaces de detener el deseo de proteger lo que es verdaderamente valioso.",
+        "notaSecreta": "Por ti escalaría cualquier montaña para verte siempre brillar.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
       }
     }
   ]
