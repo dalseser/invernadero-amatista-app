@@ -1,9 +1,10 @@
-**
+/**
  * ============================================================================
  * EL INVERNADERO AMATISTA — MOTOR INTERACTIVO PRINCIPAL (app.js)
- * - Carta #0 envuelta en sobre inicial (desbloqueable con el sello morado)
- * - Música del humo (ambiente-carta.mp3) precargada y continua durante todo el prólogo
- * - Reverso con nombre de flor, "Significado" y "Mensaje secreto"
+ * Versión estable para móvil y escritorio:
+ * - Audio desbloqueado de forma limpia al tocar la neblina o el sello
+ * - Carta #0 envuelta en sobre inicial con sello morado
+ * - Reverso con nombre de la flor, "Significado" y "Mensaje secreto"
  * - Crear Ramo interactivo con arrastre táctil aislado y flores PNG sin fondo
  * ============================================================================
  */
@@ -202,8 +203,6 @@
   }
 
   function isPrologueMusicContext() {
-    // Mantiene la canción del humo (ambiente-carta.mp3) durante el humo,
-    // el sobre de la Carta #0 y mientras se lee la Carta #0 de bienvenida
     return (
       state.mistActive ||
       state.activeScene === 'scene-welcome' ||
@@ -386,26 +385,23 @@
       : dailyCards.length;
     if (dom.dayCounter) dom.dayCounter.textContent = `Día ${totalDays}`;
 
-    // Siempre iniciamos en el sobre: si Carta #0 aún no fue abierta, aparecerá envuelta primero
     prepareEnvelopeScene();
     switchScene('scene-envelope');
     return true;
   }
 
   /* --------------------------------------------------------------------------
-   * 6. GESTOR DE AUDIO DUAL (PRECARGA + INICIO ANTES DEL HUMO + CONTINUIDAD)
+   * 6. GESTOR DE AUDIO DUAL (MODELO ESTABLE PARA MÓVIL)
    * -------------------------------------------------------------------------- */
   const audioManager = {
     fadeIntervals: new Map(),
-    gestureListenersBound: false,
-    unlockHandlerRef: null,
 
-    fadeVolume(audioEl, targetVol, durationMs = 1100, pauseAtZero = false) {
+    fadeVolume(audioEl, targetVol, durationMs = 1200, pauseAtZero = false) {
       if (!audioEl) return;
       clearInterval(this.fadeIntervals.get(audioEl));
 
       const startVol = Number.isFinite(audioEl.volume) ? audioEl.volume : 0;
-      const steps = 22;
+      const steps = 24;
       const stepTime = durationMs / steps;
       const delta = (targetVol - startVol) / steps;
       let count = 0;
@@ -428,95 +424,23 @@
     },
 
     safePlay(audioEl, initialVol = 0.5) {
-      if (!audioEl || !audioEl.getAttribute('src')) return Promise.resolve(false);
-    prewarmSecondaryTrack() {
-      // Descarga la segunda pista solo cuando la principal ya arrancó para no competir por ancho de banda
-      const url = dom.audioMusicShelf?.getAttribute('src');
-      if (url) {
-        fetch(url, { cache: 'force-cache' }).catch(() => {});
+      if (!audioEl || !audioEl.getAttribute('src')) return;
+      try {
+        audioEl.volume = initialVol;
+        const promise = audioEl.play();
+        if (promise && typeof promise.catch === 'function') {
+          promise.catch(() => {});
+        }
+      } catch (_) {}
+    },
+
+    unlockAndStart() {
+      if (state.audioUnlocked) return;
+      state.audioUnlocked = true;
+      this.playSfx(dom.sfxOwl, 0.5);
+      if (state.musicEnabled) {
+        this.syncSceneMusic();
       }
-    },
-
-    async tryAutoplayNow() {
-      if (state.audioUnlocked || !state.musicEnabled) return false;
-      const track = isPrologueMusicContext() ? dom.audioMusicCard : dom.audioMusicShelf;
-      if (!track) return false;
-
-      const started = await this.safePlay(track, 0.08);
-      if (started) {
-        state.audioUnlocked = true;
-        this.removeGestureUnlock();
-        this.fadeVolume(track, 0.35, 1200, false);
-        dom.btnMusic?.classList.add('playing');
-        this.prewarmSecondaryTrack();
-        return true;
-      }
-      return false;
-    },
-
-    async initAutoplay() {
-      if (!state.musicEnabled) return;
-
-      // 1. Intento inmediato al iniciar
-      const started = await this.tryAutoplayNow();
-      if (started) return;
-
-      // 2. Reintentar en cuanto el MP3 tenga suficientes datos o termine de cargar la página
-      const track = isPrologueMusicContext() ? dom.audioMusicCard : dom.audioMusicShelf;
-      track?.addEventListener('canplay', () => { this.tryAutoplayNow(); }, { once: true });
-      window.addEventListener('load', () => { this.tryAutoplayNow(); }, { once: true });
-
-      // 3. Respaldo obligatorio si Chrome/Safari bloquean autoplay sin toque previo
-      this.bindFirstGestureUnlock();
-    },
-
-    bindFirstGestureUnlock() {
-      if (this.gestureListenersBound) return;
-      this.gestureListenersBound = true;
-
-      this.unlockHandlerRef = () => {
-        this.unlockAndStart(false);
-      };
-
-      // Se escuchan varios eventos porque iOS Safari a veces solo desbloquea en touchend/click
-      window.addEventListener('pointerdown', this.unlockHandlerRef, { capture: true, passive: true });
-      window.addEventListener('touchend', this.unlockHandlerRef, { capture: true, passive: true });
-      window.addEventListener('click', this.unlockHandlerRef, { capture: true, passive: true });
-      window.addEventListener('keydown', this.unlockHandlerRef, { capture: true, passive: true });
-    },
-
-    removeGestureUnlock() {
-      if (!this.gestureListenersBound || !this.unlockHandlerRef) return;
-      window.removeEventListener('pointerdown', this.unlockHandlerRef, true);
-      window.removeEventListener('touchend', this.unlockHandlerRef, true);
-      window.removeEventListener('click', this.unlockHandlerRef, true);
-      window.removeEventListener('keydown', this.unlockHandlerRef, true);
-      this.gestureListenersBound = false;
-      this.unlockHandlerRef = null;
-    },
-
-    unlockAndStart(withOwlSfx = false) {
-      if (state.audioUnlocked) {
-        if (state.musicEnabled) this.syncSceneMusic();
-        return;
-      }
-
-      if (!state.musicEnabled) {
-        state.audioUnlocked = true;
-        this.removeGestureUnlock();
-        return;
-      }
-
-      const activeTrack = isPrologueMusicContext() ? dom.audioMusicCard : dom.audioMusicShelf;
-      // Llamada síncrona a .play() dentro del gesto del usuario para cumplir la política del navegador
-      this.safePlay(activeTrack, 0.08).then((ok) => {
-        if (!ok) return; // Si este evento fue bloqueado, los demás listeners siguen activos
-        state.audioUnlocked = true;
-        this.removeGestureUnlock();
-        if (withOwlSfx) this.playSfx(dom.sfxOwl, 0.45);
-        this.fadeVolume(activeTrack, 0.35, 1200, false);
-        dom.btnMusic?.classList.add('playing');
-      });
     },
 
     playSfx(audioEl, volume = 0.55) {
@@ -535,30 +459,18 @@
       const inactiveTrack = usePrologueTrack ? dom.audioMusicShelf : dom.audioMusicCard;
 
       if (!state.musicEnabled) {
-        this.fadeVolume(dom.audioMusicCard, 0, 450, true);
-        this.fadeVolume(dom.audioMusicShelf, 0, 450, true);
+        this.fadeVolume(dom.audioMusicCard, 0, 500, true);
+        this.fadeVolume(dom.audioMusicShelf, 0, 500, true);
         dom.btnMusic?.classList.remove('playing');
         return;
       }
 
-      if (inactiveTrack && !inactiveTrack.paused) {
-        this.fadeVolume(inactiveTrack, 0, 750, true);
-      }
-
+      this.fadeVolume(inactiveTrack, 0, 700, true);
       if (activeTrack && activeTrack.paused) {
-        this.safePlay(activeTrack, 0).then((ok) => {
-          if (ok) {
-            this.fadeVolume(activeTrack, 0.35, 1400, false);
-            dom.btnMusic?.classList.add('playing');
-          }
-        });
-      } else if (activeTrack) {
-        // Ya está sonando la pista correcta (ej. humo -> sobre Carta #0 -> Carta #0 abierta)
-        if (activeTrack.volume < 0.34) {
-          this.fadeVolume(activeTrack, 0.35, 600, false);
-        }
-        dom.btnMusic?.classList.add('playing');
+        this.safePlay(activeTrack, 0);
       }
+      this.fadeVolume(activeTrack, 0.35, 1400, false);
+      dom.btnMusic?.classList.add('playing');
     },
 
     toggleMusic() {
@@ -618,7 +530,7 @@
     const isMobile = window.innerWidth < 768;
     const AMBIENT_COUNT = isMobile ? 22 : 36;
     const BURST_POOL = 28;
-    const RAIN_COUNT = isMobile ? 32 : 52;
+    const RAIN_COUNT = isMobile ? 35 : 55;
     const particles = [];
     const burstParticles = [];
     const raindrops = [];
@@ -635,6 +547,7 @@
     }
 
     function createAmbient(randomY = true) {
+      const isGold = Math.random() < 0.32;
       return {
         x: Math.random() * width,
         y: randomY ? Math.random() * height : height + 10,
@@ -643,16 +556,21 @@
         vy: -(Math.random() * 0.45 + 0.18),
         alpha: Math.random() * 0.55 + 0.25,
         pulse: Math.random() * Math.PI * 2,
-        isGold: Math.random() < 0.32
+        isGold
       };
     }
 
     function init() {
       resize();
       window.addEventListener('resize', resize);
-      for (let i = 0; i < AMBIENT_COUNT; i++) particles.push(createAmbient(true));
+      for (let i = 0; i < AMBIENT_COUNT; i++) {
+        particles.push(createAmbient(true));
+      }
       for (let i = 0; i < BURST_POOL; i++) {
-        burstParticles.push({ active: false, x: 0, y: 0, vx: 0, vy: 0, r: 2, life: 0, maxLife: 1, color: '#E9D5FF' });
+        burstParticles.push({
+          active: false, x: 0, y: 0, vx: 0, vy: 0, r: 2,
+          life: 0, maxLife: 1, color: '#E9D5FF', isPetal: false, rot: 0, vrot: 0
+        });
       }
       for (let i = 0; i < RAIN_COUNT; i++) {
         raindrops.push({
@@ -685,6 +603,7 @@
           p.color = golden
             ? (Math.random() > 0.4 ? '#F5C76B' : '#FEF08A')
             : (Math.random() > 0.35 ? '#D8B4FE' : '#F5C76B');
+          p.isPetal = false;
           spawned++;
         }
       }
@@ -724,13 +643,16 @@
         p.x += p.vx + Math.sin(p.pulse) * 0.15;
         p.y += p.vy;
         p.pulse += 0.025;
+
         if (p.y < -12) {
           p.y = height + 10;
           p.x = Math.random() * width;
         }
+
         const glowAlpha = p.alpha * (0.65 + 0.35 * Math.sin(p.pulse));
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+
         if (state.isMagicHour) {
           ctx.fillStyle = `rgba(226, 232, 240, ${glowAlpha})`;
         } else if (p.isGold) {
@@ -744,15 +666,23 @@
       for (let i = 0; i < burstParticles.length; i++) {
         const p = burstParticles[i];
         if (!p.active) continue;
+
         p.life++;
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.03;
+        if (!p.isPetal) {
+          p.vy += 0.03;
+        } else {
+          p.x += Math.sin(p.life * 0.06) * 0.6;
+          p.rot += p.vrot;
+        }
+
         const progress = p.life / p.maxLife;
         if (progress >= 1 || p.y > height + 30) {
           p.active = false;
           continue;
         }
+
         ctx.save();
         ctx.globalAlpha = 1 - progress;
         ctx.fillStyle = p.color;
@@ -774,12 +704,12 @@
    * -------------------------------------------------------------------------- */
   function initMistOverlay() {
     if (!dom.mistOverlay || !dom.mistCanvas) return;
+
     try {
       const lastTs = Number(localStorage.getItem(STORAGE_KEYS.LAST_MIST) || 0);
       const sixHours = 6 * 60 * 60 * 1000;
       if (lastTs && Date.now() - lastTs < sixHours) {
         dom.mistOverlay.remove();
-        state.mistActive = false;
         return;
       }
     } catch (_) {}
@@ -788,8 +718,8 @@
 
     const canvas = dom.mistCanvas;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const w = Math.max(1, Math.floor(window.innerWidth * 0.5));
-    const h = Math.max(1, Math.floor(window.innerHeight * 0.5));
+    const w = Math.floor(window.innerWidth * 0.5);
+    const h = Math.floor(window.innerHeight * 0.5);
     canvas.width = w;
     canvas.height = h;
 
@@ -820,19 +750,24 @@
       ctx.fill();
 
       strokeCount++;
-      if (strokeCount % 12 === 0) checkClearedPercentage();
+      if (strokeCount % 12 === 0) {
+        checkClearedPercentage();
+      }
     }
 
     function checkClearedPercentage() {
       try {
         const imgData = ctx.getImageData(0, 0, w, h).data;
         let transparent = 0;
+        const step = 16;
         let total = 0;
-        for (let i = 3; i < imgData.length; i += 64) {
+        for (let i = 3; i < imgData.length; i += 4 * step) {
           total++;
           if (imgData[i] < 120) transparent++;
         }
-        if (transparent / total >= 0.45) finishMist();
+        if (transparent / total >= 0.45) {
+          finishMist();
+        }
       } catch (_) {
         if (strokeCount > 35) finishMist();
       }
@@ -842,7 +777,6 @@
       if (cleared) return;
       cleared = true;
       state.mistActive = false;
-      // Si detrás está el sobre de la Carta #0, syncSceneMusic mantiene ambiente-carta.mp3 sin corte
       audioManager.syncSceneMusic();
       vibrate([15]);
       dom.mistOverlay.classList.add('cleared');
@@ -851,7 +785,7 @@
       } catch (_) {}
 
       setTimeout(() => {
-        dom.mistOverlay?.remove();
+        dom.mistOverlay.remove();
         if (state.isMagicHour) {
           showToast('✦ Hora Mágica detectada: las luciérnagas brillan en plata ✦', 4200);
         }
@@ -860,7 +794,7 @@
 
     dom.mistOverlay.addEventListener('pointerdown', (e) => {
       isDrawing = true;
-      audioManager.unlockAndStart(true);
+      audioManager.unlockAndStart();
       eraseAt(e.clientX, e.clientY);
     });
 
@@ -875,7 +809,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 9. NAVEGACIÓN, CARTA #0 (DESBLOQUEADA) Y PREPARACIÓN DEL SOBRE
+   * 9. NAVEGACIÓN ENTRE ESCENAS, CARTA #0 Y SOBRE DEL DÍA
    * -------------------------------------------------------------------------- */
   function switchScene(sceneId) {
     state.activeScene = sceneId;
@@ -886,13 +820,16 @@
       el.classList.toggle('active', isActive);
     });
 
-    const isTodaySection =
+    dom.navToday?.classList.toggle(
+      'active',
       sceneId === 'scene-envelope' ||
-      (sceneId === 'scene-welcome' && !state.openedFromShelf) ||
-      (sceneId === 'scene-card' && !state.openedFromShelf);
-
-    dom.navToday?.classList.toggle('active', isTodaySection);
-    dom.navGreenhouse?.classList.toggle('active', !isTodaySection && sceneId !== 'scene-status');
+      sceneId === 'scene-welcome' ||
+      (sceneId === 'scene-card' && !state.openedFromShelf)
+    );
+    dom.navGreenhouse?.classList.toggle(
+      'active',
+      sceneId === 'scene-greenhouse' || (sceneId === 'scene-card' && state.openedFromShelf)
+    );
 
     audioManager.syncSceneMusic();
 
@@ -902,32 +839,25 @@
   }
 
   function openWelcomeScene(welcomeCard, fromShelf = false) {
+    if (!welcomeCard) return;
     state.currentCard = welcomeCard;
     state.openedFromShelf = fromShelf;
 
-    if (dom.welcomeFlowerImg && dom.welcomeFlowerFallback) {
+    if (dom.welcomeFlowerImg) {
       dom.welcomeFlowerImg.hidden = false;
-      dom.welcomeFlowerFallback.hidden = true;
       dom.welcomeFlowerImg.src = welcomeCard.flor?.imagen || 'assets/flores/flor-000.png';
       dom.welcomeFlowerImg.alt = welcomeCard.flor?.nombre || 'Rosa Amatista';
     }
-
+    if (dom.welcomeFlowerFallback) dom.welcomeFlowerFallback.hidden = true;
     if (dom.welcomeTitle) dom.welcomeTitle.textContent = 'Para ti, en este jardín eterno';
     if (dom.welcomeSubtitle) {
-      const nombre = welcomeCard.flor?.nombre || 'Rosa Amatista';
-      dom.welcomeSubtitle.textContent = `${nombre} · Día 0`;
+      dom.welcomeSubtitle.textContent = `${welcomeCard.flor?.nombre || 'Rosa Amatista'} · Día 0`;
     }
 
-    const textoLargo =
-      welcomeCard.carta?.descripcionFloral ||
-      welcomeCard.carta?.dedicatoria ||
-      '';
-    if (dom.welcomeText) dom.welcomeText.textContent = textoLargo;
+    const texto = welcomeCard.carta?.descripcionFloral || welcomeCard.carta?.dedicatoria || '';
+    if (dom.welcomeText) dom.welcomeText.textContent = texto;
 
-    const secreto =
-      welcomeCard.carta?.mensajeSecreto ||
-      welcomeCard.carta?.notaSecreta ||
-      '';
+    const secreto = welcomeCard.carta?.mensajeSecreto || welcomeCard.carta?.notaSecreta || '';
     if (dom.welcomeSecretBox && dom.welcomeSecretText) {
       if (secreto) {
         dom.welcomeSecretBox.hidden = false;
@@ -937,34 +867,33 @@
       }
     }
 
-    const hasPendingDaily = state.cartas.some((c) => !isWelcomeCard(c) && !state.openedIds.has(c.id));
     if (dom.btnWelcomeContinue) {
-      if (fromShelf) {
-        dom.btnWelcomeContinue.textContent = '← Volver al Invernadero';
-      } else if (hasPendingDaily) {
-        dom.btnWelcomeContinue.textContent = 'Ver la flor de hoy ✦';
-      } else {
-        dom.btnWelcomeContinue.textContent = 'Entrar al Invernadero ✦';
-      }
+      const hasDailyPending = state.cartas.some((c) => !isWelcomeCard(c) && !state.openedIds.has(c.id));
+      dom.btnWelcomeContinue.textContent = fromShelf
+        ? 'Volver al Invernadero ✦'
+        : (hasDailyPending ? 'Ver la flor de hoy ✦' : 'Entrar al Invernadero ✦');
     }
 
     switchScene('scene-welcome');
   }
 
   function getNextUnopenedCard() {
-    // Respeta el orden de data/historial.json: Carta #0 primero si no ha sido abierta
-    const pending = state.cartas.filter((c) => !state.openedIds.has(c.id));
-    if (pending.length > 0) {
+    // La Carta #0 (bienvenida) se presenta envuelta primero si aún no fue abierta
+    const welcome = state.cartas.find((c) => isWelcomeCard(c));
+    if (welcome && !state.openedIds.has(welcome.id)) {
+      const pendingAll = state.cartas.filter((c) => !state.openedIds.has(c.id));
       return {
-        pendingCount: pending.length,
-        nextCard: pending[0]
+        pendingCount: pendingAll.length,
+        nextCard: welcome
       };
     }
 
-    // Si ya abrió todo, muestra la última flor diaria (o la Carta #0 si es la única)
-    const dailyCards = state.cartas.filter((c) => !isWelcomeCard(c));
-    const latest = dailyCards[dailyCards.length - 1] || state.cartas[0] || null;
-    return { pendingCount: 0, nextCard: latest };
+    const daily = state.cartas.filter((c) => !isWelcomeCard(c));
+    const pendingDaily = daily.filter((c) => !state.openedIds.has(c.id));
+    return {
+      pendingCount: pendingDaily.length,
+      nextCard: pendingDaily[0] || daily[daily.length - 1] || welcome || null
+    };
   }
 
   function prepareEnvelopeScene() {
@@ -974,54 +903,45 @@
     state.currentCard = nextCard;
     state.openedFromShelf = false;
 
-    const isPrologue = isWelcomeCard(nextCard);
+    const isWelcome = isWelcomeCard(nextCard);
     const isGolden = nextCard.tipo === 'sello_dorado';
 
-    if (dom.pendingBadge && dom.pendingCount) {
-      if (pendingCount > 1) {
-        dom.pendingBadge.hidden = false;
-        dom.pendingCount.textContent = String(pendingCount);
-      } else {
-        dom.pendingBadge.hidden = true;
-      }
+    if (pendingCount > 1) {
+      dom.pendingBadge.hidden = false;
+      dom.pendingCount.textContent = pendingCount;
+    } else {
+      dom.pendingBadge.hidden = true;
     }
 
-    dom.envelopeCard?.classList.toggle('golden', isGolden);
-    dom.sealBtn?.classList.remove('holding', 'broken');
+    dom.envelopeCard.classList.toggle('golden', isGolden);
+    dom.sealBtn.classList.toggle('golden', isGolden);
+    dom.sealBtn.classList.remove('holding', 'broken');
 
     // Siempre el sello morado para todos los días
-    if (dom.sealImg && dom.sealFallback) {
-      dom.sealImg.hidden = false;
-      dom.sealFallback.hidden = true;
-      dom.sealImg.src = 'assets/ui/sello-morado.webp';
-      dom.sealImg.style.filter = 'drop-shadow(0 8px 14px rgba(0, 0, 0, 0.78))';
-      dom.sealFallback.textContent = '🪶';
-    }
+    dom.sealImg.hidden = false;
+    dom.sealFallback.hidden = true;
+    dom.sealImg.src = 'assets/ui/sello-morado.webp';
+    dom.sealFallback.textContent = '🪶';
 
-    if (dom.envelopeSubtitle && dom.sealHint) {
-      if (isPrologue && pendingCount > 0) {
-        dom.envelopeSubtitle.textContent = '✦ Carta Inicial — Un prólogo espera por ti ✦';
-        dom.sealHint.textContent = 'Mantén presionado el sello para abrir tu carta inicial';
-      } else if (pendingCount === 0) {
-        dom.envelopeSubtitle.textContent = isPrologue
-          ? 'Día 0 — Tu carta inicial ya está en el invernadero'
-          : `Día ${nextCard.dia} — Tu flor de hoy ya está en el invernadero`;
-        dom.sealHint.textContent = 'Mantén presionado el sello para volver a abrirla';
-      } else if (isGolden) {
-        dom.envelopeSubtitle.textContent = `✦ Día ${nextCard.dia} — Un correo especial ha llegado ✦`;
-        dom.sealHint.textContent = 'Mantén presionado el sello por 1 segundo';
-      } else {
-        dom.envelopeSubtitle.textContent = `Día ${nextCard.dia} — Un correo mágico ha llegado para ti`;
-        dom.sealHint.textContent = 'Mantén presionado el sello para romper el hechizo';
-      }
+    if (isWelcome && !state.openedIds.has(nextCard.id)) {
+      dom.envelopeSubtitle.textContent = '✦ Carta Inicial — Un prólogo espera por ti ✦';
+      dom.sealHint.textContent = 'Mantén presionado el sello para romper el hechizo';
+    } else if (pendingCount === 0) {
+      dom.envelopeSubtitle.textContent = `Día ${nextCard.dia} — Tu flor de hoy ya está en el invernadero`;
+      dom.sealHint.textContent = 'Mantén presionado el sello para volver a abrirla';
+    } else if (isGolden) {
+      dom.envelopeSubtitle.textContent = `✦ Día ${nextCard.dia} — Una flor especial ha llegado ✦`;
+      dom.sealHint.textContent = 'Mantén presionado el sello para romper el hechizo';
+    } else {
+      dom.envelopeSubtitle.textContent = `Día ${nextCard.dia} — Un correo mágico ha llegado para ti`;
+      dom.sealHint.textContent = 'Mantén presionado el sello para romper el hechizo';
     }
   }
 
   /* --------------------------------------------------------------------------
-   * 10. HECHIZO DEL SELLO (MANTENER PRESIONADO 1 SEGUNDO)
+   * 10. ESCENA 1B: HECHIZO DEL SELLO (MANTENER PRESIONADO 1 SEGUNDO)
    * -------------------------------------------------------------------------- */
   function initSealInteraction() {
-    if (!dom.sealBtn) return;
     let holdTimer = null;
     let hapticTimer = null;
     let isHolding = false;
@@ -1042,7 +962,7 @@
       if (isHolding) return;
       isHolding = true;
 
-      audioManager.unlockAndStart(false);
+      audioManager.unlockAndStart();
       requestGyroSilently();
 
       dom.sealBtn.classList.add('holding');
@@ -1073,16 +993,16 @@
 
       dom.sealBtn.classList.remove('holding');
       dom.sealBtn.classList.add('broken');
-      dom.envelopeCard?.classList.add('opening');
+      dom.envelopeCard.classList.add('opening');
       vibrate([40, 30, 20]);
       audioManager.playSfx(dom.sfxPaper, 0.65);
 
       const rect = dom.sealBtn.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const isSpecial = state.currentCard?.tipo === 'sello_dorado' || isWelcomeCard(state.currentCard);
+      const isGolden = state.currentCard?.tipo === 'sello_dorado';
 
-      particleEngine.spawnBurst(cx, cy, 22, isSpecial);
+      particleEngine.spawnBurst(cx, cy, 22, isGolden);
 
       if (state.currentCard) {
         state.openedIds.add(state.currentCard.id);
@@ -1090,13 +1010,13 @@
       }
 
       setTimeout(() => {
-        dom.envelopeCard?.classList.remove('opening');
+        dom.envelopeCard.classList.remove('opening');
         if (isWelcomeCard(state.currentCard)) {
           openWelcomeScene(state.currentCard, false);
         } else {
           openCard(state.currentCard, false);
         }
-      }, 920);
+      }, 950);
     }
 
     dom.sealBtn.addEventListener('pointerdown', startHold);
@@ -1106,7 +1026,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 11. ESCENA 2 y 3: CARTA 3D, PARALLAX Y REVERSO (NOMBRE + SIGNIFICADO + SECRETO)
+   * 11. ESCENA 2 y 3: CARTA 3D, PÉTALOS REACTIVOS, PARALLAX Y REVERSO
    * -------------------------------------------------------------------------- */
   function openCard(cardData, fromShelf = false) {
     if (!cardData) return;
@@ -1122,74 +1042,56 @@
     const isGolden = cardData.tipo === 'sello_dorado';
     const isFav = state.favoriteIds.has(cardData.id);
 
-    dom.magicCard?.classList.remove('flipped');
-    dom.magicCard?.classList.toggle('is-golden', isGolden);
-    if (dom.btnBackToShelf) dom.btnBackToShelf.hidden = !fromShelf;
-    if (dom.cardDayBadge) {
-      dom.cardDayBadge.textContent = isGolden ? `✦ Día ${cardData.dia} ✦` : `Día ${cardData.dia}`;
-    }
+    dom.magicCard.classList.remove('flipped');
+    dom.magicCard.classList.toggle('is-golden', isGolden);
+    dom.btnBackToShelf.hidden = !fromShelf;
+    dom.cardDayBadge.textContent = isGolden ? `✦ Día ${cardData.dia} ✦` : `Día ${cardData.dia}`;
 
-    if (dom.btnFavorite) {
-      dom.btnFavorite.classList.toggle('is-fav', isFav);
-      dom.btnFavorite.textContent = isFav ? '★' : '☆';
-    }
+    dom.btnFavorite.classList.toggle('is-fav', isFav);
+    dom.btnFavorite.textContent = isFav ? '★' : '☆';
 
-    // Anverso: Flor PNG sin fondo
-    if (dom.flowerImg && dom.flowerFallback) {
-      dom.flowerImg.hidden = false;
-      dom.flowerFallback.hidden = true;
-      dom.flowerImg.src = cardData.flor?.imagen || '';
-      dom.flowerImg.alt = cardData.flor?.nombre || 'Flor del día';
-    }
+    // Anverso: flor PNG sin fondo y nombre
+    dom.flowerImg.hidden = false;
+    dom.flowerFallback.hidden = true;
+    dom.flowerImg.src = cardData.flor.imagen || '';
+    dom.flowerImg.alt = cardData.flor.nombre;
 
-    const accent = cardData.flor?.colorAcento || '#C084FC';
-    if (dom.flowerGlow) {
-      dom.flowerGlow.style.background = `radial-gradient(circle, ${accent}50 0%, transparent 70%)`;
-    }
+    const accent = cardData.flor.colorAcento || '#C084FC';
+    dom.flowerGlow.style.background = `radial-gradient(circle, ${accent}55 0%, transparent 70%)`;
 
-    if (dom.flowerName) dom.flowerName.textContent = cardData.flor?.nombre || '—';
-    if (dom.flowerScientific) dom.flowerScientific.textContent = cardData.flor?.nombreCientifico || '';
-    if (dom.flowerMeaning) dom.flowerMeaning.textContent = cardData.flor?.significado || '';
+    dom.flowerName.textContent = cardData.flor.nombre;
+    dom.flowerScientific.textContent = cardData.flor.nombreCientifico || '';
+    dom.flowerMeaning.textContent = cardData.flor.significado || '';
 
-    // Reverso: Fecha, nombre de la flor arriba, significado y mensaje secreto abajo
-    if (dom.letterDate) dom.letterDate.textContent = formatDateES(cardData.fecha);
-    if (dom.backFlowerTitle) dom.backFlowerTitle.textContent = cardData.flor?.nombre || '—';
+    // Reverso: nombre de la flor arriba, significado en zona principal y mensaje secreto abajo
+    dom.letterDate.textContent = formatDateES(cardData.fecha);
+    if (dom.backFlowerTitle) dom.backFlowerTitle.textContent = cardData.flor.nombre;
 
-    const textoSignificado =
+    const textoPrincipal =
       cardData.carta?.descripcionFloral ||
       cardData.carta?.dedicatoria ||
       cardData.flor?.significado ||
       '';
-    prepareEnchantedText(textoSignificado);
+    prepareEnchantedText(textoPrincipal);
 
-    if (dom.voiceNoteZone && dom.btnVoiceNote) {
-      if (cardData.carta?.audioVoz) {
-        dom.voiceNoteZone.hidden = false;
-        dom.btnVoiceNote.classList.remove('playing');
-      } else {
-        dom.voiceNoteZone.hidden = true;
-      }
+    if (cardData.carta?.audioVoz) {
+      dom.voiceNoteZone.hidden = false;
+      dom.btnVoiceNote.classList.remove('playing');
+    } else {
+      dom.voiceNoteZone.hidden = true;
     }
 
-    const mensajeSecreto =
-      cardData.carta?.mensajeSecreto ||
-      cardData.carta?.notaSecreta ||
-      '';
-    if (dom.secretZone && dom.secretText && dom.btnSecret) {
-      if (mensajeSecreto) {
-        dom.secretZone.hidden = false;
-        dom.secretText.hidden = false;
-        dom.secretText.textContent = mensajeSecreto;
-        dom.btnSecret.setAttribute('aria-expanded', 'true');
-      } else {
-        dom.secretZone.hidden = true;
-      }
+    const textoSecreto = (cardData.carta?.mensajeSecreto || cardData.carta?.notaSecreta || '').trim();
+    if (textoSecreto) {
+      dom.secretZone.hidden = false;
+      dom.secretText.hidden = true;
+      dom.secretText.textContent = textoSecreto;
+      dom.btnSecret.setAttribute('aria-expanded', 'false');
+    } else {
+      dom.secretZone.hidden = true;
     }
 
-    if (dom.btnSaveDome) {
-      dom.btnSaveDome.textContent = fromShelf ? 'Volver al Invernadero ✦' : 'Guardar en mi Invernadero ✦';
-    }
-
+    dom.btnSaveDome.textContent = fromShelf ? 'Volver al Invernadero ✦' : 'Guardar en mi Invernadero ✦';
     switchScene('scene-card');
   }
 
@@ -1197,7 +1099,7 @@
     if (!dom.enchantedText) return;
     dom.enchantedText.classList.remove('revealed');
     dom.enchantedText.innerHTML = '';
-    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const words = text.trim().split(/\s+/).filter(Boolean);
     const frag = document.createDocumentFragment();
     words.forEach((word, idx) => {
       const span = document.createElement('span');
@@ -1210,14 +1112,13 @@
   }
 
   function flipCard(toBack) {
-    if (!dom.magicCard) return;
     const currentlyFlipped = dom.magicCard.classList.contains('flipped');
     const nextFlipped = typeof toBack === 'boolean' ? toBack : !currentlyFlipped;
     if (nextFlipped === currentlyFlipped) return;
 
     dom.magicCard.classList.toggle('flipped', nextFlipped);
     audioManager.playSfx(dom.sfxPaper, 0.55);
-    setTimeout(() => vibrate([18]), 360);
+    setTimeout(() => vibrate([18]), 380);
 
     if (nextFlipped) {
       dom.enchantedText?.classList.remove('revealed');
@@ -1233,6 +1134,7 @@
     }
   }
 
+  /* Parallax 3D suave */
   function enableGyroscope() {
     if (state.parallax.gyroActive) return;
     state.parallax.gyroActive = true;
@@ -1246,7 +1148,6 @@
   }
 
   function initParallaxPointerFallback() {
-    if (!dom.cardPerspective) return;
     dom.cardPerspective.addEventListener('pointermove', (e) => {
       if (state.parallax.gyroActive) return;
       const rect = dom.cardPerspective.getBoundingClientRect();
@@ -1264,17 +1165,16 @@
   }
 
   function updateParallaxFrame() {
-    if (state.activeScene !== 'scene-card' || dom.magicCard?.classList.contains('flipped')) return;
+    if (state.activeScene !== 'scene-card' || dom.magicCard.classList.contains('flipped')) return;
     const p = state.parallax;
     p.currentX += (p.targetX - p.currentX) * 0.08;
     p.currentY += (p.targetY - p.currentY) * 0.08;
-    if (dom.flowerStage) {
-      dom.flowerStage.style.transform = `translate3d(${p.currentX.toFixed(2)}px, ${p.currentY.toFixed(2)}px, 0)`;
-    }
+    dom.flowerStage.style.transform = `translate3d(${p.currentX.toFixed(2)}px, ${p.currentY.toFixed(2)}px, 0)`;
   }
 
+  /* Orbe de luz violeta hacia el Invernadero */
   function launchOrbToGreenhouse() {
-    if (state.openedFromShelf || !dom.lightOrb || !dom.magicCard || !dom.navGreenhouse) {
+    if (state.openedFromShelf) {
       switchScene('scene-greenhouse');
       return;
     }
@@ -1291,7 +1191,7 @@
     const orb = dom.lightOrb;
     orb.hidden = false;
 
-    const duration = 880;
+    const duration = 850;
     const startTime = performance.now();
 
     function animateOrb(now) {
@@ -1339,12 +1239,11 @@
   }
 
   function renderDomesShelf() {
-    if (!dom.domesGrid) return;
     const unlocked = state.cartas.filter((c) => state.openedIds.has(c.id));
     dom.domesGrid.innerHTML = '';
 
     if (unlocked.length === 0) {
-      if (dom.wingPagination) dom.wingPagination.hidden = true;
+      dom.wingPagination.hidden = true;
       dom.domesGrid.innerHTML = `<p style="grid-column: 1 / -1; text-align:center; color: var(--text-muted); padding: 36px 12px; font-family: var(--font-literary); font-size: 1.1rem;">Aún no has abierto tu primera carta. El búho te espera en el umbral 🦉</p>`;
       return;
     }
@@ -1352,8 +1251,8 @@
     const totalWings = Math.ceil(unlocked.length / state.wingsPerPage);
     if (state.currentWing >= totalWings) state.currentWing = totalWings - 1;
 
-    if (dom.wingPagination) dom.wingPagination.hidden = totalWings <= 1;
-    if (dom.wingLabel) dom.wingLabel.textContent = `Ala de Amatista ${toRoman(state.currentWing + 1)}`;
+    dom.wingPagination.hidden = totalWings <= 1;
+    dom.wingLabel.textContent = `Ala de Amatista ${toRoman(state.currentWing + 1)}`;
 
     const start = state.currentWing * state.wingsPerPage;
     const slice = unlocked.slice(start, start + state.wingsPerPage);
@@ -1363,18 +1262,18 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `dome-card${card.tipo === 'sello_dorado' ? ' is-golden' : ''}`;
-      btn.setAttribute('aria-label', `Abrir flor ${card.flor?.nombre || ''}, Día ${card.dia}`);
+      btn.setAttribute('aria-label', `Abrir flor ${card.flor.nombre}, Día ${card.dia}`);
 
       const isFav = state.favoriteIds.has(card.id);
       btn.innerHTML = `
         ${isFav ? '<span class="dome-star" aria-hidden="true">★</span>' : ''}
         <div class="dome-flower">
-          <img src="${card.flor?.imagen || ''}" alt="${card.flor?.nombre || ''}" loading="lazy" decoding="async" onerror="this.hidden=true; this.nextElementSibling.hidden=false;" />
+          <img src="${card.flor.imagen}" alt="${card.flor.nombre}" loading="lazy" decoding="async" onerror="this.hidden=true; this.nextElementSibling.hidden=false;" />
           <span class="dome-emoji" hidden>🪻</span>
         </div>
         <div class="dome-tag">
-          <span class="dome-name">${card.flor?.nombre || 'Flor'}</span>
-          <span class="dome-day">${isWelcomeCard(card) ? 'Prólogo · Día 0' : `Día ${card.dia}`}</span>
+          <span class="dome-name">${card.flor.nombre}</span>
+          <span class="dome-day">Día ${card.dia}</span>
         </div>
       `;
 
@@ -1391,20 +1290,17 @@
   }
 
   function renderFavoriteBouquet() {
-    if (!dom.bouquetStage) return;
-    const favorites = state.cartas.filter(
-      (c) => state.favoriteIds.has(c.id) && state.openedIds.has(c.id)
-    );
+    const favorites = state.cartas.filter((c) => state.favoriteIds.has(c.id) && state.openedIds.has(c.id));
     dom.bouquetStage.innerHTML = '';
 
     if (favorites.length === 0) {
-      if (dom.bouquetTitle) dom.bouquetTitle.textContent = 'Ramo en formación';
-      if (dom.bouquetEmptyMsg) dom.bouquetEmptyMsg.hidden = false;
+      dom.bouquetTitle.textContent = 'Ramo en formación';
+      dom.bouquetEmptyMsg.hidden = false;
       if (dom.btnResetBouquet) dom.btnResetBouquet.hidden = true;
       return;
     }
 
-    if (dom.bouquetEmptyMsg) dom.bouquetEmptyMsg.hidden = true;
+    dom.bouquetEmptyMsg.hidden = true;
     if (dom.btnResetBouquet) dom.btnResetBouquet.hidden = false;
 
     const titles = [
@@ -1415,24 +1311,24 @@
       'Ramo de la Belleza Indomable'
     ];
     const titleIdx = Math.min(favorites.length - 1, titles.length - 1);
-    if (dom.bouquetTitle) dom.bouquetTitle.textContent = `✦ ${titles[titleIdx]} ✦`;
+    dom.bouquetTitle.textContent = `✦ ${titles[titleIdx]} ✦`;
+
+    // Envoltorio trasero y delantero del ramo
+    const wrap = document.createElement('div');
+    wrap.className = 'bouquet-wrap';
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.innerHTML = '<div class="bouquet-wrap-back"></div>';
+    dom.bouquetStage.appendChild(wrap);
 
     const bouquetFlowers = favorites.slice(-7);
     const count = bouquetFlowers.length;
     const spreadAngle = Math.min(48, count * 11);
 
-    // Envoltorio trasero del ramo
-    const wrapBack = document.createElement('div');
-    wrapBack.className = 'bouquet-wrap';
-    wrapBack.setAttribute('aria-hidden', 'true');
-    wrapBack.innerHTML = '<div class="bouquet-wrap-back"></div>';
-    dom.bouquetStage.appendChild(wrapBack);
-
     bouquetFlowers.forEach((card, i) => {
       const el = document.createElement('button');
       el.type = 'button';
       el.className = 'bouquet-flower';
-      el.setAttribute('aria-label', `Arrastrar o ver ${card.flor?.nombre || 'flor'}`);
+      el.setAttribute('aria-label', `${card.flor.nombre}. Arrastra para acomodar o toca para abrir.`);
 
       const ratio = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
       const defaultAngle = ratio * (spreadAngle / 2);
@@ -1448,56 +1344,54 @@
         el.style.transform = `translate3d(${posX}px, ${posY}px, 0) rotate(${angle}deg)`;
       };
       applyTransform();
-      el.style.zIndex = String(10 - Math.round(Math.abs(ratio) * 5));
 
+      el.style.zIndex = String(10 - Math.round(Math.abs(ratio) * 4));
       el.innerHTML = `
-        <img src="${card.flor?.imagen || ''}" alt="${card.flor?.nombre || ''}" decoding="async" onerror="this.hidden=true; this.nextElementSibling.hidden=false;" />
+        <img src="${card.flor.imagen}" alt="${card.flor.nombre}" draggable="false" decoding="async" onerror="this.hidden=true; this.nextElementSibling.hidden=false;" />
         <span hidden>🪻</span>
       `;
 
-      // Arrastre táctil aislado para acomodar las flores PNG sin mover la página
-      let pointerId = null;
-      let startX = 0;
-      let startY = 0;
+      // Arrastre táctil aislado (sin desplazar la página)
+      let dragging = false;
+      let moved = false;
+      let startClientX = 0;
+      let startClientY = 0;
       let originX = posX;
       let originY = posY;
-      let moved = false;
 
       el.addEventListener('pointerdown', (e) => {
-        pointerId = e.pointerId;
-        startX = e.clientX;
-        startY = e.clientY;
+        e.stopPropagation();
+        dragging = true;
+        moved = false;
+        startClientX = e.clientX;
+        startClientY = e.clientY;
         originX = posX;
         originY = posY;
-        moved = false;
         el.classList.add('is-dragging');
-        el.setPointerCapture?.(pointerId);
+        if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
       });
 
       el.addEventListener('pointermove', (e) => {
-        if (pointerId !== e.pointerId) return;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+        if (!dragging) return;
+        const dx = e.clientX - startClientX;
+        const dy = e.clientY - startClientY;
+        if (Math.hypot(dx, dy) > 6) moved = true;
 
-        const stageRect = dom.bouquetStage.getBoundingClientRect();
-        const maxX = Math.max(80, stageRect.width * 0.36);
-        const maxY = Math.max(70, stageRect.height * 0.28);
-
-        posX = Math.max(-maxX, Math.min(maxX, originX + dx));
-        posY = Math.max(-maxY, Math.min(maxY * 0.6, originY + dy));
+        const maxDx = dom.bouquetStage.clientWidth * 0.34;
+        const maxDy = dom.bouquetStage.clientHeight * 0.22;
+        posX = Math.max(-maxDx, Math.min(maxDx, originX + dx));
+        posY = Math.max(-maxDy, Math.min(maxDy, originY + dy));
         applyTransform();
       });
 
-      const endDrag = (e) => {
-        if (pointerId !== e.pointerId) return;
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
         el.classList.remove('is-dragging');
-        el.releasePointerCapture?.(pointerId);
-        pointerId = null;
-
         if (moved) {
           state.bouquetPositions[card.id] = { x: posX, y: posY, angle };
           saveLocalState();
+          vibrate([8]);
         } else {
           vibrate([12]);
           openCard(card, true);
@@ -1510,18 +1404,19 @@
       dom.bouquetStage.appendChild(el);
     });
 
-    // Frente del envoltorio y lazo de satén amatista con nudo dorado
-    const wrapFront = document.createElement('div');
-    wrapFront.className = 'bouquet-wrap';
-    wrapFront.style.zIndex = '16';
-    wrapFront.setAttribute('aria-hidden', 'true');
-    wrapFront.innerHTML = '<div class="bouquet-wrap-front"></div>';
-    dom.bouquetStage.appendChild(wrapFront);
+    // Solapa delantera del papel del ramo (cubre la base de los tallos)
+    const frontWrap = document.createElement('div');
+    frontWrap.className = 'bouquet-wrap';
+    frontWrap.style.zIndex = '18';
+    frontWrap.setAttribute('aria-hidden', 'true');
+    frontWrap.innerHTML = '<div class="bouquet-wrap-front"></div>';
+    dom.bouquetStage.appendChild(frontWrap);
 
+    // Lazo morado y dorado con broche central
     const ribbon = document.createElement('div');
     ribbon.className = 'bouquet-ribbon';
     ribbon.setAttribute('aria-hidden', 'true');
-    ribbon.innerHTML = '<span class="bouquet-ribbon-knot"></span>';
+    ribbon.innerHTML = '<div class="bouquet-ribbon-knot"></div>';
     dom.bouquetStage.appendChild(ribbon);
   }
 
@@ -1529,28 +1424,6 @@
    * 13. EVENTOS DE INTERFAZ Y SERVICE WORKER
    * -------------------------------------------------------------------------- */
   function bindUIEvents() {
-    dom.btnRetryLoad?.addEventListener('click', () => {
-      vibrate([12]);
-      loadHistorial();
-    });
-
-    dom.btnWelcomeContinue?.addEventListener('click', () => {
-      vibrate([12]);
-      if (state.openedFromShelf) {
-        switchScene('scene-greenhouse');
-        return;
-      }
-      const hasPendingDaily = state.cartas.some(
-        (c) => !isWelcomeCard(c) && !state.openedIds.has(c.id)
-      );
-      if (hasPendingDaily) {
-        prepareEnvelopeScene();
-        switchScene('scene-envelope');
-      } else {
-        switchScene('scene-greenhouse');
-      }
-    });
-
     dom.btnTheme?.addEventListener('click', () => {
       vibrate([10]);
       applyTheme(state.theme === 'nox' ? 'lumos' : 'nox');
@@ -1566,19 +1439,40 @@
       audioManager.toggleRain();
     });
 
+    dom.btnRetryLoad?.addEventListener('click', () => {
+      vibrate([12]);
+      loadHistorial();
+    });
+
+    dom.btnWelcomeContinue?.addEventListener('click', () => {
+      vibrate([12]);
+      if (state.openedFromShelf) {
+        switchScene('scene-greenhouse');
+        return;
+      }
+      const hasDailyPending = state.cartas.some((c) => !isWelcomeCard(c) && !state.openedIds.has(c.id));
+      if (hasDailyPending) {
+        prepareEnvelopeScene();
+        switchScene('scene-envelope');
+      } else {
+        switchScene('scene-greenhouse');
+      }
+    });
+
+    // Pétalos reactivos al tacto
     dom.flowerStage?.addEventListener('click', (e) => {
       vibrate([12]);
-      if (dom.flowerImg) {
-        dom.flowerImg.classList.remove('petal-tap');
-        void dom.flowerImg.offsetWidth;
-        dom.flowerImg.classList.add('petal-tap');
-      }
+      dom.flowerImg.classList.remove('petal-tap');
+      void dom.flowerImg.offsetWidth;
+      dom.flowerImg.classList.add('petal-tap');
       particleEngine.spawnBurst(e.clientX, e.clientY, 12, state.currentCard?.tipo === 'sello_dorado');
     });
 
+    // Giro 3D
     dom.btnFlipFront?.addEventListener('click', () => flipCard(true));
     dom.btnFlipBack?.addEventListener('click', () => flipCard(false));
 
+    // Favorita
     dom.btnFavorite?.addEventListener('click', () => {
       if (!state.currentCard) return;
       const id = state.currentCard.id;
@@ -1595,14 +1489,15 @@
       saveLocalState();
     });
 
+    // Mensaje secreto
     dom.btnSecret?.addEventListener('click', () => {
-      if (!dom.secretText || !dom.btnSecret) return;
-      const willShow = dom.secretText.hidden;
-      dom.secretText.hidden = !willShow;
-      dom.btnSecret.setAttribute('aria-expanded', String(willShow));
+      const isHidden = dom.secretText.hidden;
+      dom.secretText.hidden = !isHidden;
+      dom.btnSecret.setAttribute('aria-expanded', String(isHidden));
       vibrate([10]);
     });
 
+    // Nota de voz
     dom.btnVoiceNote?.addEventListener('click', () => {
       if (state.currentCard?.carta?.audioVoz) {
         audioManager.playVoiceNote(state.currentCard.carta.audioVoz);
@@ -1612,8 +1507,13 @@
     dom.btnSaveDome?.addEventListener('click', launchOrbToGreenhouse);
     dom.btnBackToShelf?.addEventListener('click', () => switchScene('scene-greenhouse'));
 
+    // Navegación inferior
     dom.navToday?.addEventListener('click', () => {
       vibrate([10]);
+      if (state.cartas.length === 0) {
+        loadHistorial();
+        return;
+      }
       prepareEnvelopeScene();
       switchScene('scene-envelope');
     });
@@ -1623,33 +1523,35 @@
       switchScene('scene-greenhouse');
     });
 
+    // Pestañas del Invernadero
     dom.tabShelves?.addEventListener('click', () => {
       dom.tabShelves.classList.add('active');
-      dom.tabBouquet?.classList.remove('active');
+      dom.tabBouquet.classList.remove('active');
       dom.tabShelves.setAttribute('aria-selected', 'true');
-      dom.tabBouquet?.setAttribute('aria-selected', 'false');
-      if (dom.viewShelves) dom.viewShelves.hidden = false;
-      if (dom.viewBouquet) dom.viewBouquet.hidden = true;
+      dom.tabBouquet.setAttribute('aria-selected', 'false');
+      dom.viewShelves.hidden = false;
+      dom.viewBouquet.hidden = true;
     });
 
     dom.tabBouquet?.addEventListener('click', () => {
       dom.tabBouquet.classList.add('active');
-      dom.tabShelves?.classList.remove('active');
+      dom.tabShelves.classList.remove('active');
       dom.tabBouquet.setAttribute('aria-selected', 'true');
-      dom.tabShelves?.setAttribute('aria-selected', 'false');
-      if (dom.viewBouquet) dom.viewBouquet.hidden = false;
-      if (dom.viewShelves) dom.viewShelves.hidden = true;
+      dom.tabShelves.setAttribute('aria-selected', 'false');
+      dom.viewBouquet.hidden = false;
+      dom.viewShelves.hidden = true;
       renderFavoriteBouquet();
     });
 
     dom.btnResetBouquet?.addEventListener('click', () => {
-      vibrate([12]);
       state.bouquetPositions = {};
       saveLocalState();
       renderFavoriteBouquet();
+      vibrate([10]);
       showToast('Ramo ordenado ✦');
     });
 
+    // Paginación de Alas
     dom.btnPrevWing?.addEventListener('click', () => {
       if (state.currentWing > 0) {
         state.currentWing--;
@@ -1684,9 +1586,6 @@
     initSealInteraction();
     initParallaxPointerFallback();
     bindUIEvents();
-
-    // Arrancar/precargar la música del humo de inmediato
-    audioManager.initAutoplay();
 
     await loadHistorial();
     registerServiceWorker();
