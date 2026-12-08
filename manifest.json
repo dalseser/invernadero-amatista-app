@@ -1,19 +1,19 @@
 {
-  "name": "El Invernadero Amatista",
-  "short_name": "Invernadero",
-  "description": "Un jardín nocturno con una flor y una carta nueva cada día.",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0D0716",
-  "theme_color": "#0D0716",
-  "icons": [
-    {
-      "src": "assets/ui/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ]
+"name": "El Invernadero Amatista",
+"short_name": "Invernadero",
+"description": "Un jardín nocturno con una flor y una carta nueva cada día.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "portrait",
+"background_color": "#0D0716",
+"theme_color": "#0D0716",
+"icons": [
+{
+"src": "assets/ui/icon-512.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any maskable"
+}
+]
 }
