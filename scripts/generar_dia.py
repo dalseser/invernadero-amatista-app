@@ -7,29 +7,30 @@ import time
 import unicodedata
 import urllib.parse
 from collections import deque
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from datetime import datetime, timedelta, timezone
 
 import requests
 from PIL import Image
 
-# --- CONFIGURACIÓN Y CANDADO DE ZONA HORARIA (LIMA, PERÚ) ---
-TZ_PERU = ZoneInfo("America/Lima")
+# =============================================================================
+# CONFIGURACIÓN GLOBAL Y CONSTANTES
+# =============================================================================
+
+TZ_PERU = timezone(timedelta(hours=-5))
 HOY_STR = datetime.now(TZ_PERU).strftime("%Y-%m-%d")
 
-HISTORIAL_PATH = "data/historial.json"
-FLORES_DIR = "assets/flores"
+HISTORIAL_PATH = os.path.join("data", "historial.json")
+FLORES_DIR = os.path.join("assets", "flores").replace("\\", "/")
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 HF_TOKEN = os.environ.get("HF_TOKEN", "").strip()
-HF_IMAGE_MODEL = "black-forest-labs/FLUX.1-schnell"
+HF_IMAGE_MODEL = os.environ.get("HF_IMAGE_MODEL", "black-forest-labs/FLUX.1-schnell").strip()
 
-# --- CONFIGURACIÓN DE RED, REINTENTOS Y UNICIDAD ---
-# (15s de timeout de conexión, 120s de timeout de lectura)
+# Resiliencia de red: (connect_timeout, read_timeout) y backoff progresivo
 API_TIMEOUT = (15, 120)
 MAX_REINTENTOS_HTTP = 3
 PAUSA_BASE_SEGUNDOS = 5
-CODIGOS_TEMPORALES = {429, 500, 502, 503, 504}
+CODIGOS_TEMPORALES = {408, 429, 500, 502, 503, 504}
 
 # Número máximo de regeneraciones automáticas si se detecta una flor o texto repetido/parecido
 MAX_INTENTOS_UNICIDAD = 6
@@ -68,16 +69,33 @@ def es_carta_bienvenida(carta: dict) -> bool:
 
 
 def cargar_historial() -> dict:
-    """Lee todo el historial existente en data/historial.json."""
+    """Lee todo el historial existente en data/historial.json o inicializa estructura segura."""
+    if not os.path.exists(HISTORIAL_PATH):
+        return {
+            "config": {"ultimoDia": 0},
+            "cartas": [],
+        }
     with open(HISTORIAL_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)
+        data = json.load(f)
+    if "config" not in data or not isinstance(data["config"], dict):
+        data["config"] = {"ultimoDia": 0}
+    if "cartas" not in data or not isinstance(data["cartas"], list):
+        data["cartas"] = []
+    return data
 
 
 def guardar_historial(data: dict) -> None:
-    """Guarda el historial en data/historial.json asegurando directorio y UTF-8."""
-    os.makedirs(os.path.dirname(HISTORIAL_PATH), exist_ok=True)
-    with open(HISTORIAL_PATH, "w", encoding="utf-8") as f:
+    """
+    Guarda el historial en data/historial.json de forma atómica (archivo temporal + replace)
+    para evitar corrupción del JSON ante interrupciones inesperadas.
+    """
+    directorio = os.path.dirname(HISTORIAL_PATH)
+    if directorio:
+        os.makedirs(directorio, exist_ok=True)
+    ruta_tmp = f"{HISTORIAL_PATH}.tmp"
+    with open(ruta_tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(ruta_tmp, HISTORIAL_PATH)
 
 
 # =============================================================================
@@ -290,7 +308,10 @@ def validar_unicidad_absoluta(candidato: dict, cartas_flores: list[dict]) -> tup
 # =============================================================================
 
 def _limpiar_halos_alpha(img: Image.Image, umbral_ruido: int = 12) -> Image.Image:
-    """Elimina píxeles residuales casi invisibles para superponer flores limpiamente en 'crear ramo'."""
+    """
+    Elimina píxeles residuales casi invisibles y recorta márgenes vacíos con un leve
+    margen de seguridad para que la caja táctil en 'crear ramo' coincida con la flor.
+    """
     img = img.convert("RGBA")
     datos = img.getdata()
     limpios = [
@@ -298,6 +319,16 @@ def _limpiar_halos_alpha(img: Image.Image, umbral_ruido: int = 12) -> Image.Imag
         for r, g, b, a in datos
     ]
     img.putdata(limpios)
+
+    bbox = img.getbbox()
+    if bbox:
+        pad = 12
+        x0 = max(0, bbox[0] - pad)
+        y0 = max(0, bbox[1] - pad)
+        x1 = min(img.width, bbox[2] + pad)
+        y1 = min(img.height, bbox[3] + pad)
+        img = img.crop((x0, y0, x1, y1))
+
     return img
 
 
@@ -456,10 +487,12 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
     if ext.lower() != ".png":
         ruta_salida = f"{base}.png"
 
-    os.makedirs(os.path.dirname(ruta_salida), exist_ok=True)
+    directorio_salida = os.path.dirname(ruta_salida)
+    if directorio_salida:
+        os.makedirs(directorio_salida, exist_ok=True)
     imagen_transparente.save(ruta_salida, format="PNG", optimize=True)
     print(f"[OK] Imagen PNG con fondo transparente guardada: {ruta_salida}")
-    return ruta_salida
+    return ruta_salida.replace("\\", "/")
 
 
 # =============================================================================
@@ -725,7 +758,6 @@ def main() -> None:
     fechas_existentes = {c.get("fecha") for c in cartas_flores}
     if HOY_STR in fechas_existentes:
         if historial_modificado:
-            # Reconstruir garantizando que la Carta #0 quede siempre intacta al inicio
             historial["cartas"] = cartas_bienvenida + cartas_flores
             guardar_historial(historial)
         print(f"[CANDADO ACTIVO] Ya existe una carta floral para hoy ({HOY_STR}). No se genera nada nuevo.")
