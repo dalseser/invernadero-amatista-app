@@ -1,4 +1,4 @@
-/**
+**
  * ============================================================================
  * EL INVERNADERO AMATISTA — MOTOR INTERACTIVO PRINCIPAL (app.js)
  * - Carta #0 envuelta en sobre inicial (desbloqueable con el sello morado)
@@ -398,6 +398,7 @@
   const audioManager = {
     fadeIntervals: new Map(),
     gestureListenersBound: false,
+    unlockHandlerRef: null,
 
     fadeVolume(audioEl, targetVol, durationMs = 1100, pauseAtZero = false) {
       if (!audioEl) return;
@@ -428,54 +429,70 @@
 
     safePlay(audioEl, initialVol = 0.5) {
       if (!audioEl || !audioEl.getAttribute('src')) return Promise.resolve(false);
-      try {
-        audioEl.volume = initialVol;
-        const promise = audioEl.play();
-        if (promise && typeof promise.then === 'function') {
-          return promise.then(() => true).catch(() => false);
-        }
-        return Promise.resolve(true);
-      } catch (_) {
-        return Promise.resolve(false);
+    prewarmSecondaryTrack() {
+      // Descarga la segunda pista solo cuando la principal ya arrancó para no competir por ancho de banda
+      const url = dom.audioMusicShelf?.getAttribute('src');
+      if (url) {
+        fetch(url, { cache: 'force-cache' }).catch(() => {});
       }
     },
 
-    async initAutoplay() {
-      // Precargar las dos pistas principales apenas abre la app
-      try {
-        dom.audioMusicCard?.load();
-        dom.audioMusicShelf?.load();
-      } catch (_) {}
-
-      if (!state.musicEnabled) return;
-
-      // Intentar reproducir ambiente-carta.mp3 inmediatamente antes de tocar el humo
+    async tryAutoplayNow() {
+      if (state.audioUnlocked || !state.musicEnabled) return false;
       const track = isPrologueMusicContext() ? dom.audioMusicCard : dom.audioMusicShelf;
-      const started = await this.safePlay(track, 0.02);
+      if (!track) return false;
+
+      const started = await this.safePlay(track, 0.08);
       if (started) {
         state.audioUnlocked = true;
-        this.fadeVolume(track, 0.35, 1400, false);
+        this.removeGestureUnlock();
+        this.fadeVolume(track, 0.35, 1200, false);
         dom.btnMusic?.classList.add('playing');
-      } else {
-        // Si el navegador móvil bloqueó autoplay sin gesto, arrancar en el primer toque
-        this.bindFirstGestureUnlock();
+        this.prewarmSecondaryTrack();
+        return true;
       }
+      return false;
+    },
+
+    async initAutoplay() {
+      if (!state.musicEnabled) return;
+
+      // 1. Intento inmediato al iniciar
+      const started = await this.tryAutoplayNow();
+      if (started) return;
+
+      // 2. Reintentar en cuanto el MP3 tenga suficientes datos o termine de cargar la página
+      const track = isPrologueMusicContext() ? dom.audioMusicCard : dom.audioMusicShelf;
+      track?.addEventListener('canplay', () => { this.tryAutoplayNow(); }, { once: true });
+      window.addEventListener('load', () => { this.tryAutoplayNow(); }, { once: true });
+
+      // 3. Respaldo obligatorio si Chrome/Safari bloquean autoplay sin toque previo
+      this.bindFirstGestureUnlock();
     },
 
     bindFirstGestureUnlock() {
       if (this.gestureListenersBound) return;
       this.gestureListenersBound = true;
 
-      const unlockHandler = () => {
+      this.unlockHandlerRef = () => {
         this.unlockAndStart(false);
-        window.removeEventListener('pointerdown', unlockHandler, true);
-        window.removeEventListener('touchstart', unlockHandler, true);
-        window.removeEventListener('keydown', unlockHandler, true);
       };
 
-      window.addEventListener('pointerdown', unlockHandler, { capture: true, passive: true });
-      window.addEventListener('touchstart', unlockHandler, { capture: true, passive: true });
-      window.addEventListener('keydown', unlockHandler, { capture: true, passive: true });
+      // Se escuchan varios eventos porque iOS Safari a veces solo desbloquea en touchend/click
+      window.addEventListener('pointerdown', this.unlockHandlerRef, { capture: true, passive: true });
+      window.addEventListener('touchend', this.unlockHandlerRef, { capture: true, passive: true });
+      window.addEventListener('click', this.unlockHandlerRef, { capture: true, passive: true });
+      window.addEventListener('keydown', this.unlockHandlerRef, { capture: true, passive: true });
+    },
+
+    removeGestureUnlock() {
+      if (!this.gestureListenersBound || !this.unlockHandlerRef) return;
+      window.removeEventListener('pointerdown', this.unlockHandlerRef, true);
+      window.removeEventListener('touchend', this.unlockHandlerRef, true);
+      window.removeEventListener('click', this.unlockHandlerRef, true);
+      window.removeEventListener('keydown', this.unlockHandlerRef, true);
+      this.gestureListenersBound = false;
+      this.unlockHandlerRef = null;
     },
 
     unlockAndStart(withOwlSfx = false) {
@@ -483,9 +500,23 @@
         if (state.musicEnabled) this.syncSceneMusic();
         return;
       }
-      state.audioUnlocked = true;
-      if (withOwlSfx) this.playSfx(dom.sfxOwl, 0.45);
-      if (state.musicEnabled) this.syncSceneMusic();
+
+      if (!state.musicEnabled) {
+        state.audioUnlocked = true;
+        this.removeGestureUnlock();
+        return;
+      }
+
+      const activeTrack = isPrologueMusicContext() ? dom.audioMusicCard : dom.audioMusicShelf;
+      // Llamada síncrona a .play() dentro del gesto del usuario para cumplir la política del navegador
+      this.safePlay(activeTrack, 0.08).then((ok) => {
+        if (!ok) return; // Si este evento fue bloqueado, los demás listeners siguen activos
+        state.audioUnlocked = true;
+        this.removeGestureUnlock();
+        if (withOwlSfx) this.playSfx(dom.sfxOwl, 0.45);
+        this.fadeVolume(activeTrack, 0.35, 1200, false);
+        dom.btnMusic?.classList.add('playing');
+      });
     },
 
     playSfx(audioEl, volume = 0.55) {
