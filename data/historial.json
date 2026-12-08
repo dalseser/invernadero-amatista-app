@@ -1,118 +1,29 @@
 {
   "config": {
-    "ultimoDia": 5,
-    "fechaInicio": "2026-12-03",
+    "ultimoDia": 0,
+    "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
   "cartas": [
     {
-      "id": "flor-001",
-      "dia": 1,
-      "fecha": "2026-12-03",
-      "tipo": "sello_dorado",
+      "id": "carta-000",
+      "dia": 0,
+      "fecha": "2026-12-07",
+      "tipo": "bienvenida",
+      "esBienvenida": true,
       "selloEmblema": "sinsajo",
       "flor": {
-        "nombre": "Amapola Azul del Himalaya",
-        "nombreCientifico": "Meconopsis gakyidiana",
-        "significado": "Belleza etérea que florece en la quietud del silencio",
-        "imagen": "assets/flores/flor-001.webp",
+        "nombre": "Carta de Bienvenida",
+        "nombreCientifico": "Prólogo del Invernadero",
+        "significado": "Un jardín eterno donde ninguna flor se marchita jamás",
+        "imagen": "",
         "colorAcento": "#C084FC"
       },
       "carta": {
-        "dedicatoria": "Habitante de las alturas celestiales, esta joya botánica desafía lo cotidiano con su matiz imposible. Como tu presencia en mi vida, representa un milagro sereno que solo ocurre cuando el alma está lista para contemplar lo extraordinario. Eres mi hallazgo más preciado, la luz azul que ilumina los senderos más complejos con una suavidad que detiene el tiempo mismo.",
-        "notaSecreta": "P.D. Guardaré cada uno de tus pétalos en el rincón más dulce de mi memoria.",
-        "audioVoz": ""
-      },
-      "estado": {
-        "abierta": false,
-        "favorita": false
-      }
-    },
-    {
-      "id": "flor-002",
-      "dia": 2,
-      "fecha": "2026-12-04",
-      "tipo": "normal",
-      "selloEmblema": "pluma",
-      "flor": {
-        "nombre": "Campanilla de los Andes",
-        "nombreCientifico": "Gentianella thyrsoidea",
-        "significado": "Serena fortaleza que florece en las alturas más puras",
-        "imagen": "assets/flores/flor-002.webp",
-        "colorAcento": "#A855F7"
-      },
-      "carta": {
-        "dedicatoria": "Nacida en la quietud de las cumbres andinas, esta flor violeta desafía el viento frío revelando una belleza serena e inquebrantable. Así es tu luz: una presencia dulce y firme que abriga incluso en las alturas del invierno. Tu gracia transforma cualquier refugio en un santuario cálido, donde contemplar la vida junto a ti resulta un regalo infinito.",
-        "notaSecreta": "P.D. Guardé para ti la estrella más brillante de la cumbre esta noche.",
-        "audioVoz": ""
-      },
-      "estado": {
-        "abierta": false,
-        "favorita": false
-      }
-    },
-    {
-      "id": "flor-003",
-      "dia": 3,
-      "fecha": "2026-12-05",
-      "tipo": "normal",
-      "selloEmblema": "pluma",
-      "flor": {
-        "nombre": "Ajedrezada",
-        "nombreCientifico": "Fritillaria meleagris",
-        "significado": "Elegancia mística que resguarda el latido de un amor eterno",
-        "imagen": "assets/flores/flor-003.webp",
-        "colorAcento": "#A855F7"
-      },
-      "carta": {
-        "dedicatoria": "Como los pétalos damasquinados de la ajedrezada, tu presencia posee una arquitectura única y fascinante. En este jardín antiguo, destacas por esa belleza sutil que no necesita estridencias para cautivarme. Eres el refugio donde el tiempo se detiene, una flor de colección que cuido con la misma devoción con la que observo cómo la luz del atardecer atraviesa tu mirada.",
-        "notaSecreta": "P.D. Guardé un pétalo entre mis libros para recordar siempre tu suave aroma.",
-        "audioVoz": ""
-      },
-      "estado": {
-        "abierta": false,
-        "favorita": false
-      }
-    },
-    {
-      "id": "flor-004",
-      "dia": 4,
-      "fecha": "2026-12-06",
-      "tipo": "normal",
-      "selloEmblema": "pluma",
-      "flor": {
-        "nombre": "Guisante de Olor",
-        "nombreCientifico": "Lathyrus odoratus",
-        "significado": "Gratitud por el tiempo compartido y la delicadeza del alma",
-        "imagen": "assets/flores/flor-004.webp",
-        "colorAcento": "#D8B4FE"
-      },
-      "carta": {
-        "dedicatoria": "Como esta enredadera que busca la luz con sus zarcillos, mi afecto por ti se eleva buscando tu sonrisa. Su fragancia dulce envuelve el jardín tal como tu presencia perfuma mis días más sencillos. Eres la arquitectura natural que sostiene mis sueños, una danza constante de pétalos que encuentran en tu mirada su refugio más sagrado y eterno.",
-        "notaSecreta": "P.D. Guardé un pétalo entre las páginas del libro que estamos leyendo juntos.",
-        "audioVoz": ""
-      },
-      "estado": {
-        "abierta": false,
-        "favorita": false
-      }
-    },
-    {
-      "id": "flor-005",
-      "dia": 5,
-      "fecha": "2026-12-07",
-      "tipo": "normal",
-      "selloEmblema": "pluma",
-      "flor": {
-        "nombre": "Borraja",
-        "nombreCientifico": "Borago officinalis",
-        "significado": "Coraje sereno que disipa las sombras para devolver la alegría al corazón herido.",
-        "imagen": "assets/flores/flor-005.png",
-        "colorAcento": "#A855F7"
-      },
-      "carta": {
-        "dedicatoria": "Bajo el nombre de borraja se esconde una estrella de cinco puntas capaz de sanar melancolías antiguas. Tu amor posee esa misma alquimia curativa; es el bálsamo que restaura mi coraje y convierte cada incertidumbre en una certeza luminosa. Eres el remedio más dulce que la naturaleza ha dispuesto para que mi alma siempre encuentre su centro.",
-        "notaSecreta": "P.D. He dejado una infusión de calma esperándote junto a la ventana esta mañana.",
+        "descripcionFloral": "Me dijiste una vez que no te gusta que las plantas se mueran; por eso construí este pequeño invernadero para ti, un lugar donde habitan todas las flores del mundo y ninguna se marchita jamás, para que cada día guarde un detalle especial pensado solo en ti. Confieso que dudé mucho sobre qué rosa elegir para empezar: sé que hay una que te encanta, pero también sé que te recuerda a tu película. Así que decidí no regalarte solo una, sino un jardín infinito que florecerá contigo, día tras día, siempre vivo y siempre tuyo.",
+        "dedicatoria": "Me dijiste una vez que no te gusta que las plantas se mueran; por eso construí este pequeño invernadero para ti, un lugar donde habitan todas las flores del mundo y ninguna se marchita jamás, para que cada día guarde un detalle especial pensado solo en ti. Confieso que dudé mucho sobre qué rosa elegir para empezar: sé que hay una que te encanta, pero también sé que te recuerda a tu película. Así que decidí no regalarte solo una, sino un jardín infinito que florecerá contigo, día tras día, siempre vivo y siempre tuyo.",
+        "mensajeSecreto": "Que este jardín eterno te recuerde cuánto ilumina tu presencia cada día.",
+        "notaSecreta": "P.D. Que este jardín eterno te recuerde cuánto ilumina tu presencia cada día.",
         "audioVoz": ""
       },
       "estado": {
