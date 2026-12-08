@@ -31,7 +31,7 @@
   <canvas id="particles-canvas" aria-hidden="true"></canvas>
 
   <!-- =========================================================
-       ESCENA 1A: NEBLINA VIOLETA INTERACTIVA (Desbloquea audio)
+       ESCENA 1A: NEBLINA VIOLETA INTERACTIVA
        ========================================================= -->
   <div id="mist-overlay" class="mist-overlay" role="dialog" aria-modal="true" aria-label="Despejar la neblina del invernadero">
     <canvas id="mist-canvas"></canvas>
@@ -54,6 +54,7 @@
     </div>
 
     <div class="top-controls">
+      <!-- Sonido opcional de lluvia sobre el cristal -->
       <button id="btn-rain" class="icon-btn" type="button" aria-label="Activar sonido de lluvia" title="Lluvia en el invernadero">
         <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6.5 15.5h10.2a3.8 3.8 0 0 0 .6-7.55A5.5 5.5 0 0 0 6.8 6.4 4.3 4.3 0 0 0 6.5 15.5Z"/>
@@ -61,6 +62,7 @@
         </svg>
       </button>
 
+      <!-- Reproductor de música ambiental -->
       <button id="btn-music" class="icon-btn" type="button" aria-label="Reproducir o pausar música" title="Música ambiental">
         <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 18V6.5l10-2V16"/>
@@ -69,6 +71,7 @@
         </svg>
       </button>
 
+      <!-- Interruptor Modo Lumos / Modo Nox -->
       <button id="btn-theme" class="icon-btn" type="button" aria-label="Cambiar entre Lumos y Nox" title="Lumos / Nox">
         <svg class="ui-svg icon-nox" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M20.2 14.8A8.5 8.5 0 0 1 9.2 3.8a8.5 8.5 0 1 0 11 11Z"/>
@@ -82,6 +85,7 @@
     </div>
   </header>
 
+  <!-- Notificación mágica flotante -->
   <div id="magic-toast" class="magic-toast" role="status" aria-live="polite" hidden></div>
 
   <!-- =========================================================
@@ -89,7 +93,9 @@
        ========================================================= -->
   <main id="app-stage" class="app-stage">
 
-    <!-- ESTADOS GLOBALES: CARGA, VACÍO Y ERROR CON REINTENTO -->
+    <!-- -------------------------------------------------------
+         ESTADOS GLOBALES: CARGA, VACÍO Y ERROR CON REINTENTO
+         ------------------------------------------------------- -->
     <section id="scene-status" class="scene status-scene" aria-live="polite" hidden>
       <div id="state-loading" class="status-card loading-card" role="status" hidden>
         <div class="status-skeleton-orb" aria-hidden="true"></div>
@@ -114,8 +120,10 @@
       </div>
     </section>
 
-    <!-- ESCENA 0: CARTA INICIAL ESPECIAL DE BIENVENIDA (CARTA #0) -->
-    <section id="scene-welcome" class="scene welcome-scene" aria-label="Carta de bienvenida" hidden>
+    <!-- -------------------------------------------------------
+         ESCENA 0: CARTA INICIAL ESPECIAL (SE MUESTRA TRAS ROMPER EL SELLO)
+         ------------------------------------------------------- -->
+    <section id="scene-welcome" class="scene welcome-scene" aria-label="Carta inicial de bienvenida" hidden>
       <article class="welcome-card" id="welcome-card">
         <header class="welcome-header">
           <span class="welcome-badge">✦ Carta Inicial · Prólogo ✦</span>
@@ -152,7 +160,9 @@
       </article>
     </section>
 
-    <!-- ESCENA 1B: EL UMBRAL (Búho Mensajero y Sello de Lacre) -->
+    <!-- -------------------------------------------------------
+         ESCENA 1B: EL UMBRAL (Búho Mensajero, Sobre y Sello Morado)
+         ------------------------------------------------------- -->
     <section id="scene-envelope" class="scene active" aria-label="Correo del día">
       <div id="pending-mail-badge" class="pending-badge" hidden>
         ✉️ <span id="pending-count">0</span> cartas esperando
@@ -191,7 +201,7 @@
             id="seal-img"
             class="seal-img"
             src="assets/ui/sello-morado.webp"
-            alt="Sello de lacre"
+            alt="Sello de lacre morado"
             width="108"
             height="108"
             decoding="async"
@@ -204,14 +214,16 @@
       </div>
     </section>
 
-    <!-- ESCENA 2 y 3: LA CARTA 3D -->
+    <!-- -------------------------------------------------------
+         ESCENA 2 y 3: LA CARTA 3D (Frente: Flor · Reverso: Significado + Secreto)
+         ------------------------------------------------------- -->
     <section id="scene-card" class="scene" aria-label="Carta botánica del día">
       <div class="card-top-bar">
         <button id="btn-back-to-shelf" class="text-pill-btn" type="button" hidden>
           ← Volver
         </button>
         <span id="card-day-badge" class="day-pill">Día 1</span>
-        <button id="btn-favorite" class="fav-star-btn" type="button" aria-label="Marcar como favorita" title="Guardar en Mi Ramo Favorito">
+        <button id="btn-favorite" class="fav-star-btn" type="button" aria-label="Marcar como favorita" title="Guardar en Crear Ramo">
           ☆
         </button>
       </div>
@@ -219,7 +231,7 @@
       <div class="card-perspective" id="card-perspective">
         <div class="magic-card" id="magic-card">
 
-          <!-- ANVERSO: LA FLOR PNG SIN FONDO Y SU NOMBRE -->
+          <!-- ANVERSO: FLOR PNG SIN FONDO Y NOMBRE -->
           <article class="card-face card-front" id="card-front" aria-label="Frente de la carta">
             <div class="card-ornament top-ornament" aria-hidden="true">✦</div>
 
@@ -248,12 +260,12 @@
             </div>
           </article>
 
-          <!-- REVERSO: LENGUAJE DE LAS FLORES + MENSAJE SECRETO -->
+          <!-- REVERSO: NOMBRE DE LA FLOR ARRIBA + SIGNIFICADO + MENSAJE SECRETO -->
           <article class="card-face card-back" id="card-back" aria-label="Reverso de la carta">
             <div class="parchment-header">
               <div class="parchment-heading">
                 <span id="letter-date" class="letter-date">—</span>
-                <span id="back-flower-title" class="back-flower-title">Lenguaje de las flores</span>
+                <span id="back-flower-title" class="back-flower-title">—</span>
               </div>
               <button id="btn-flip-back" class="flip-return-btn" type="button" aria-label="Ver frente de la flor">
                 ↻ Ver flor
@@ -261,20 +273,17 @@
             </div>
 
             <div class="parchment-body">
-              <!-- Parte superior/central: significado en el lenguaje de las flores -->
               <div class="floriography-block">
-                <span class="section-eyebrow">Lenguaje de las flores</span>
+                <span class="section-eyebrow">Significado</span>
                 <p id="enchanted-text" class="enchanted-text"></p>
               </div>
 
-              <!-- Sello de Voz (opcional) -->
               <div id="voice-note-zone" class="voice-note-zone" hidden>
                 <button id="btn-voice-note" class="voice-btn" type="button">
                   <span class="voice-wave" aria-hidden="true">〰️</span> Escuchar nota de voz dorada
                 </button>
               </div>
 
-              <!-- Parte inferior destacada: Mensaje secreto (~10 palabras) -->
               <aside id="secret-zone" class="secret-zone" aria-label="Mensaje secreto" hidden>
                 <button id="btn-secret" class="secret-trigger" type="button" aria-expanded="false" aria-controls="secret-text">
                   <span class="secret-label-icon" aria-hidden="true">✦</span>
@@ -295,7 +304,9 @@
       </div>
     </section>
 
-    <!-- ESCENA 4: EL INVERNADERO (Cúpulas y Crear Ramo) -->
+    <!-- -------------------------------------------------------
+         ESCENA 4: EL INVERNADERO (Cartas y Crear Ramo)
+         ------------------------------------------------------- -->
     <section id="scene-greenhouse" class="scene" aria-label="Colección de flores">
       <div class="greenhouse-header">
         <div class="greenhouse-title-row">
@@ -315,7 +326,7 @@
 
         <div class="view-switcher" role="tablist" aria-label="Vistas del invernadero">
           <button id="tab-shelves" class="switch-btn active" type="button" role="tab" aria-selected="true" aria-controls="view-shelves">
-            Cúpulas
+            Cartas
           </button>
           <button id="tab-bouquet" class="switch-btn" type="button" role="tab" aria-selected="false" aria-controls="view-bouquet">
             Crear Ramo ★
@@ -353,6 +364,9 @@
 
   <div id="light-orb" class="light-orb" aria-hidden="true" hidden></div>
 
+  <!-- =========================================================
+       NAVEGACIÓN INFERIOR (ZONA DEL PULGAR)
+       ========================================================= -->
   <nav class="bottom-nav" aria-label="Navegación principal">
     <button id="nav-today" class="nav-btn active" type="button" data-target="scene-envelope">
       <span class="nav-icon" aria-hidden="true">✉️</span>
@@ -364,13 +378,16 @@
     </button>
   </nav>
 
-  <audio id="audio-music-card" src="assets/audio/ambiente-carta.mp3" loop preload="none"></audio>
-  <audio id="audio-music-shelf" src="assets/audio/ambiente-invernadero.mp3" loop preload="none"></audio>
-  <audio id="audio-rain" src="assets/audio/lluvia.mp3" loop preload="none"></audio>
-  <audio id="sfx-owl" src="assets/audio/buho.mp3" preload="none"></audio>
-  <audio id="sfx-paper" src="assets/audio/papel.mp3" preload="none"></audio>
-  <audio id="sfx-chime" src="assets/audio/destello.mp3" preload="none"></audio>
-  <audio id="audio-voice" src="" preload="none"></audio>
+  <!-- =========================================================
+       REPRODUCTORES DE AUDIO (PRECARGADOS PARA INICIO INMEDIATO)
+       ========================================================= -->
+  <audio id="audio-music-card" src="assets/audio/ambiente-carta.mp3" loop preload="auto" playsinline></audio>
+  <audio id="audio-music-shelf" src="assets/audio/ambiente-invernadero.mp3" loop preload="auto" playsinline></audio>
+  <audio id="audio-rain" src="assets/audio/lluvia.mp3" loop preload="none" playsinline></audio>
+  <audio id="sfx-owl" src="assets/audio/buho.mp3" preload="auto" playsinline></audio>
+  <audio id="sfx-paper" src="assets/audio/papel.mp3" preload="auto" playsinline></audio>
+  <audio id="sfx-chime" src="assets/audio/destello.mp3" preload="auto" playsinline></audio>
+  <audio id="audio-voice" src="" preload="none" playsinline></audio>
 
   <script src="app.js"></script>
 </body>
