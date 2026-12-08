@@ -13,10 +13,10 @@
       "esBienvenida": true,
       "selloEmblema": "sinsajo",
       "flor": {
-        "nombre": "Carta de Bienvenida",
-        "nombreCientifico": "Prólogo del Invernadero",
+        "nombre": "Rosa Amatista",
+        "nombreCientifico": "Rosa hybrida",
         "significado": "Un jardín eterno donde ninguna flor se marchita jamás",
-        "imagen": "",
+        "imagen": "assets/flores/flor-000.png",
         "colorAcento": "#C084FC"
       },
       "carta": {
