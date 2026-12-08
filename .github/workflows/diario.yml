@@ -1,134 +1,34 @@
 {
   "config": {
-    "ultimoDia": 4,
-    "fechaInicio": "2026-12-03",
+    "ultimoDia": 0,
+    "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
   "cartas": [
     {
       "id": "carta-000",
       "dia": 0,
-      "fecha": "2026-12-03",
+      "fecha": "2026-12-07",
       "tipo": "bienvenida",
       "esBienvenida": true,
       "selloEmblema": "sinsajo",
       "flor": {
-        "nombre": "Carta de Bienvenida",
-        "nombreCientifico": "El Invernadero Amatista",
-        "significado": "Un jardín eterno donde ninguna flor volverá a marchitarse",
-        "imagen": "assets/ui/sello-morado.webp",
+        "nombre": "Rosa Amatista",
+        "nombreCientifico": "Rosa hybrida",
+        "significado": "Un jardín eterno donde ninguna flor se marchita jamás",
+        "imagen": "assets/flores/flor-000.png",
         "colorAcento": "#C084FC"
       },
       "carta": {
-        "descripcionFloral": "Una vez me dijiste que no te gusta ver cómo las plantas se mueren, así que decidí reunir aquí todas las plantas del mundo para ti, en un lugar donde el tiempo no las apaga y donde cada día pueda ser especial. Confieso que al principio no sabía qué rosa regalarte; sé que hay una que te encanta, pero también sé que te recuerda a tu película. Por eso, en lugar de una sola rosa efímera, te entrego este invernadero vivo y eterno: un refugio donde cada amanecer brotará una flor distinta, pensada solo para acompañarte y recordarte lo mucho que iluminas mis días.",
-        "mensajeSecreto": "Aquí ninguna flor muere, para acompañarte y celebrar cada día contigo.",
-        "dedicatoria": "Una vez me dijiste que no te gusta ver cómo las plantas se mueren, así que decidí reunir aquí todas las plantas del mundo para ti, en un lugar donde el tiempo no las apaga y donde cada día pueda ser especial. Confieso que al principio no sabía qué rosa regalarte; sé que hay una que te encanta, pero también sé que te recuerda a tu película. Por eso, en lugar de una sola rosa efímera, te entrego este invernadero vivo y eterno: un refugio donde cada amanecer brotará una flor distinta, pensada solo para acompañarte y recordarte lo mucho que iluminas mis días.",
-        "notaSecreta": "Aquí ninguna flor muere, para acompañarte y celebrar cada día contigo.",
+        "descripcionFloral": "Me dijiste una vez que no te gusta que las plantas se mueran; por eso construí este pequeño invernadero para ti, un lugar donde habitan todas las flores del mundo y ninguna se marchita jamás, para que cada día guarde un detalle especial pensado solo en ti. Confieso que dudé mucho sobre qué rosa elegir para empezar: sé que hay una que te encanta, pero también sé que te recuerda a tu película. Así que decidí no regalarte solo una, sino un jardín infinito que florecerá contigo, día tras día, siempre vivo y siempre tuyo.",
+        "mensajeSecreto": "Que este jardín eterno te recuerde cuánto ilumina tu presencia cada día.",
+        "dedicatoria": "Me dijiste una vez que no te gusta que las plantas se mueran; por eso construí este pequeño invernadero para ti, un lugar donde habitan todas las flores del mundo y ninguna se marchita jamás, para que cada día guarde un detalle especial pensado solo en ti. Confieso que dudé mucho sobre qué rosa elegir para empezar: sé que hay una que te encanta, pero también sé que te recuerda a tu película. Así que decidí no regalarte solo una, sino un jardín infinito que florecerá contigo, día tras día, siempre vivo y siempre tuyo.",
+        "notaSecreta": "Que este jardín eterno te recuerde cuánto ilumina tu presencia cada día.",
         "audioVoz": ""
       },
       "estado": {
         "abierta": false,
         "favorita": true
-      }
-    },
-    {
-      "id": "flor-001",
-      "dia": 1,
-      "fecha": "2026-12-03",
-      "tipo": "sello_dorado",
-      "selloEmblema": "sinsajo",
-      "flor": {
-        "nombre": "Amapola Azul del Himalaya",
-        "nombreCientifico": "Meconopsis gakyidiana",
-        "significado": "Belleza etérea que florece en la quietud del silencio",
-        "imagen": "assets/flores/flor-001.webp",
-        "colorAcento": "#C084FC"
-      },
-      "carta": {
-        "descripcionFloral": "Originaria de las altas praderas del Himalaya, la amapola azul despliega pétalos translúcidos de un celeste casi irreal que solo se abre tras las lluvias de montaña. En el lenguaje de las flores simboliza la rareza serena, la paz profunda y la capacidad de encontrar maravillas extraordinarias en los lugares más silenciosos del mundo.",
-        "mensajeSecreto": "Me hace feliz descubrir contigo maravillas silenciosas en cada amanecer.",
-        "dedicatoria": "Originaria de las altas praderas del Himalaya, la amapola azul despliega pétalos translúcidos de un celeste casi irreal que solo se abre tras las lluvias de montaña. En el lenguaje de las flores simboliza la rareza serena, la paz profunda y la capacidad de encontrar maravillas extraordinarias en los lugares más silenciosos del mundo.",
-        "notaSecreta": "Me hace feliz descubrir contigo maravillas silenciosas en cada amanecer.",
-        "audioVoz": ""
-      },
-      "estado": {
-        "abierta": false,
-        "favorita": false
-      }
-    },
-    {
-      "id": "flor-002",
-      "dia": 2,
-      "fecha": "2026-12-04",
-      "tipo": "normal",
-      "selloEmblema": "pluma",
-      "flor": {
-        "nombre": "Campanilla de los Andes",
-        "nombreCientifico": "Gentianella thyrsoidea",
-        "significado": "Serena fortaleza que florece en las alturas más puras",
-        "imagen": "assets/flores/flor-002.webp",
-        "colorAcento": "#A855F7"
-      },
-      "carta": {
-        "descripcionFloral": "Habitante de las cumbres altoandinas, esta pequeña flor en forma de campana violeta resiste el viento frío con una delicadeza admirable. En la floriografía representa la fortaleza serena, la fidelidad sincera y la calidez que protege incluso en los paisajes más altos y exigentes.",
-        "mensajeSecreto": "Tu calma convierte cualquier altura difícil en mi refugio favorito.",
-        "dedicatoria": "Habitante de las cumbres altoandinas, esta pequeña flor en forma de campana violeta resiste el viento frío con una delicadeza admirable. En la floriografía representa la fortaleza serena, la fidelidad sincera y la calidez que protege incluso en los paisajes más altos y exigentes.",
-        "notaSecreta": "Tu calma convierte cualquier altura difícil en mi refugio favorito.",
-        "audioVoz": ""
-      },
-      "estado": {
-        "abierta": false,
-        "favorita": false
-      }
-    },
-    {
-      "id": "flor-003",
-      "dia": 3,
-      "fecha": "2026-12-05",
-      "tipo": "normal",
-      "selloEmblema": "pluma",
-      "flor": {
-        "nombre": "Ajedrezada",
-        "nombreCientifico": "Fritillaria meleagris",
-        "significado": "Elegancia mística que resguarda el latido de un amor eterno",
-        "imagen": "assets/flores/flor-003.webp",
-        "colorAcento": "#A855F7"
-      },
-      "carta": {
-        "descripcionFloral": "Reconocida por el delicado patrón de cuadros violáceos y marfil que dibuja sobre sus pétalos colgantes, la ajedrezada es una joya clásica de los jardines antiguos. En el lenguaje de las flores simboliza la admiración silenciosa, la singularidad irrepetible y el encanto sutil que perdura en la memoria.",
-        "mensajeSecreto": "Admiro en silencio esa luz única que hace inolvidables mis días.",
-        "dedicatoria": "Reconocida por el delicado patrón de cuadros violáceos y marfil que dibuja sobre sus pétalos colgantes, la ajedrezada es una joya clásica de los jardines antiguos. En el lenguaje de las flores simboliza la admiración silenciosa, la singularidad irrepetible y el encanto sutil que perdura en la memoria.",
-        "notaSecreta": "Admiro en silencio esa luz única que hace inolvidables mis días.",
-        "audioVoz": ""
-      },
-      "estado": {
-        "abierta": false,
-        "favorita": false
-      }
-    },
-    {
-      "id": "flor-004",
-      "dia": 4,
-      "fecha": "2026-12-06",
-      "tipo": "normal",
-      "selloEmblema": "pluma",
-      "flor": {
-        "nombre": "Guisante de Olor",
-        "nombreCientifico": "Lathyrus odoratus",
-        "significado": "Gratitud por el tiempo compartido y la delicadeza del alma",
-        "imagen": "assets/flores/flor-004.webp",
-        "colorAcento": "#D8B4FE"
-      },
-      "carta": {
-        "descripcionFloral": "Esta enredadera de pétalos aterciopelados y aroma dulce trepa buscando la luz con suaves zarcillos. En la tradición de la floriografía, el guisante de olor expresa gratitud profunda por los momentos felices compartidos, ternura constante y el placer sencillo de disfrutar una buena compañía.",
-        "mensajeSecreto": "Estoy feliz por compartir contigo cada instante sencillo y luminoso.",
-        "dedicatoria": "Esta enredadera de pétalos aterciopelados y aroma dulce trepa buscando la luz con suaves zarcillos. En la tradición de la floriografía, el guisante de olor expresa gratitud profunda por los momentos felices compartidos, ternura constante y el placer sencillo de disfrutar una buena compañía.",
-        "notaSecreta": "Estoy feliz por compartir contigo cada instante sencillo y luminoso.",
-        "audioVoz": ""
-      },
-      "estado": {
-        "abierta": false,
-        "favorita": false
       }
     }
   ]
