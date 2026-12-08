@@ -2,14 +2,17 @@
 <html lang="es" data-theme="nox">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0D0716" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Invernadero" />
   <title>El Invernadero Amatista</title>
 
   <!-- Manifiesto PWA -->
   <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/ui/icon-512.png" />
 
   <!-- Tipografías literarias y de interfaz -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,10 +36,10 @@
   <!-- =========================================================
        ESCENA 1A: NEBLINA VIOLETA INTERACTIVA (Desbloquea audio)
        ========================================================= -->
-  <div id="mist-overlay" class="mist-overlay" role="dialog" aria-label="Despejar la neblina del invernadero">
+  <div id="mist-overlay" class="mist-overlay" role="dialog" aria-modal="true" aria-label="Despejar la neblina del invernadero">
     <canvas id="mist-canvas"></canvas>
     <div class="mist-prompt">
-      <span class="mist-sparkle">✦</span>
+      <span class="mist-sparkle" aria-hidden="true">✦</span>
       <p class="mist-hint">Desliza tu dedo para despejar el cristal del invernadero...</p>
     </div>
   </div>
@@ -46,14 +49,14 @@
        ========================================================= -->
   <header class="top-bar">
     <div class="lunar-widget">
-      <span id="moon-phase-icon" class="moon-icon" title="Fase lunar actual">🌙</span>
+      <span id="moon-phase-icon" class="moon-icon" title="Fase lunar actual" aria-hidden="true">🌙</span>
       <div class="lunar-meta">
         <span id="day-counter" class="day-counter">Día —</span>
         <span id="moon-phase-name" class="moon-name">Calculando luna...</span>
       </div>
     </div>
 
-   <div class="top-controls">
+    <div class="top-controls">
       <!-- Sonido opcional de lluvia sobre el cristal -->
       <button id="btn-rain" class="icon-btn" type="button" aria-label="Activar sonido de lluvia" title="Lluvia en el invernadero">
         <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
@@ -96,6 +99,77 @@
   <main id="app-stage" class="app-stage">
 
     <!-- -------------------------------------------------------
+         ESTADOS GLOBALES: CARGA, VACÍO Y ERROR CON REINTENTO
+         ------------------------------------------------------- -->
+    <section id="scene-status" class="scene status-scene" aria-live="polite" hidden>
+      <!-- Estado de carga suave (Skeleton / Shimmer) -->
+      <div id="state-loading" class="status-card loading-card" role="status" hidden>
+        <div class="status-skeleton-orb" aria-hidden="true"></div>
+        <div class="status-skeleton-line wide" aria-hidden="true"></div>
+        <div class="status-skeleton-line short" aria-hidden="true"></div>
+        <p class="status-message">Abriendo las puertas del invernadero...</p>
+      </div>
+
+      <!-- Estado vacío (cuando aún no existen cartas disponibles) -->
+      <div id="state-empty" class="status-card empty-card" hidden>
+        <span class="status-icon" aria-hidden="true">🌱</span>
+        <h2 class="status-title">El jardín está despertando</h2>
+        <p class="status-message">Todavía no hay flores registradas en el herbario. Vuelve pronto para descubrir la primera.</p>
+      </div>
+
+      <!-- Estado de error de lectura de data/historial.json -->
+      <div id="state-error" class="status-card error-card" role="alert" hidden>
+        <span class="status-icon" aria-hidden="true">🥀</span>
+        <h2 class="status-title">No pudimos abrir el herbario</h2>
+        <p id="error-detail-msg" class="status-message">Hubo un problema al leer las cartas del invernadero. Verifica tu conexión e inténtalo de nuevo.</p>
+        <button id="btn-retry-load" class="retry-btn" type="button">
+          ↻ Reintentar
+        </button>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------
+         ESCENA 0: CARTA INICIAL ESPECIAL DE BIENVENIDA (CARTA #0)
+         ------------------------------------------------------- -->
+    <section id="scene-welcome" class="scene welcome-scene" aria-label="Carta de bienvenida" hidden>
+      <article class="welcome-card" id="welcome-card">
+        <header class="welcome-header">
+          <span class="welcome-badge">✦ Carta Inicial · Prólogo ✦</span>
+          <div class="welcome-flower-frame">
+            <img
+              id="welcome-flower-img"
+              class="welcome-flower-img"
+              src="assets/flores/flor-000.png"
+              alt="Rosa Amatista de bienvenida"
+              width="240"
+              height="240"
+              decoding="async"
+              onerror="this.hidden=true; document.getElementById('welcome-flower-fallback').hidden=false;"
+            />
+            <span id="welcome-flower-fallback" class="welcome-flower-fallback" hidden aria-hidden="true">🌹</span>
+          </div>
+          <h1 id="welcome-title" class="welcome-title">Para ti, en este jardín eterno</h1>
+          <p id="welcome-subtitle" class="welcome-subtitle">Rosa Amatista · Día 0</p>
+        </header>
+
+        <!-- Cuerpo desplazable pensado para lectura cómoda en móviles de 360px+ -->
+        <div class="welcome-body">
+          <p id="welcome-text" class="welcome-text"></p>
+          <aside id="welcome-secret-box" class="welcome-secret-box" hidden>
+            <span class="secret-box-label">✦ Mensaje secreto ✦</span>
+            <p id="welcome-secret-text" class="welcome-secret-text"></p>
+          </aside>
+        </div>
+
+        <footer class="welcome-footer">
+          <button id="btn-welcome-continue" class="save-btn welcome-cta-btn" type="button">
+            Entrar al Invernadero ✦
+          </button>
+        </footer>
+      </article>
+    </section>
+
+    <!-- -------------------------------------------------------
          ESCENA 1B: EL UMBRAL (Búho Mensajero y Sello de Lacre)
          ------------------------------------------------------- -->
     <section id="scene-envelope" class="scene active" aria-label="Correo del día">
@@ -111,9 +185,12 @@
           class="owl-img"
           src="assets/buho/mensajero.webp"
           alt="Búho mensajero"
+          width="240"
+          height="320"
+          decoding="async"
           onerror="this.hidden=true; document.getElementById('owl-fallback').hidden=false;"
         />
-        <div id="owl-fallback" class="owl-fallback" hidden>🦉</div>
+        <div id="owl-fallback" class="owl-fallback" hidden aria-hidden="true">🦉</div>
       </div>
 
       <p id="envelope-subtitle" class="scene-subtitle">Un correo mágico ha llegado para ti</p>
@@ -138,9 +215,12 @@
             class="seal-img"
             src="assets/ui/sello-morado.webp"
             alt="Sello de lacre"
+            width="108"
+            height="108"
+            decoding="async"
             onerror="this.hidden=true; document.getElementById('seal-emblem-fallback').hidden=false;"
           />
-          <span id="seal-emblem-fallback" class="seal-emblem" hidden>🪶</span>
+          <span id="seal-emblem-fallback" class="seal-emblem" hidden aria-hidden="true">🪶</span>
         </button>
 
         <span id="seal-hint" class="seal-hint">Mantén presionado el sello para romper el hechizo</span>
@@ -148,13 +228,13 @@
     </section>
 
     <!-- -------------------------------------------------------
-         ESCENA 2 y 3: LA CARTA 3D (Flor Viva + Tinta Encantada)
+         ESCENA 2 y 3: LA CARTA 3D (Frente: Flor · Reverso: Significado + Secreto)
          ------------------------------------------------------- -->
     <section id="scene-card" class="scene" aria-label="Carta botánica del día">
       <!-- Acciones rápidas sobre la carta -->
       <div class="card-top-bar">
         <button id="btn-back-to-shelf" class="text-pill-btn" type="button" hidden>
-          ← Volver al Invernadero
+          ← Volver
         </button>
         <span id="card-day-badge" class="day-pill">Día 1</span>
         <button id="btn-favorite" class="fav-star-btn" type="button" aria-label="Marcar como favorita" title="Guardar en Mi Ramo Favorito">
@@ -162,15 +242,15 @@
         </button>
       </div>
 
-      <!-- Contenedor 3D con perspectiva y soporte Parallax -->
+      <!-- Contenedor 3D con perspectiva reservada (evita saltos de diseño) -->
       <div class="card-perspective" id="card-perspective">
         <div class="magic-card" id="magic-card">
 
-          <!-- ANVERSO: LA FLOR VIVA -->
-          <article class="card-face card-front" id="card-front">
+          <!-- ANVERSO: LA FLOR PNG SIN FONDO Y SU NOMBRE -->
+          <article class="card-face card-front" id="card-front" aria-label="Frente de la carta">
             <div class="card-ornament top-ornament" aria-hidden="true">✦</div>
 
-            <!-- Escenario de la flor con capa separada para efecto 3D Parallax -->
+            <!-- Escenario de la flor con tamaño reservado y Parallax 3D -->
             <div class="flower-stage" id="flower-stage" title="Toca los pétalos">
               <div class="flower-glow" id="flower-glow" aria-hidden="true"></div>
               <img
@@ -178,9 +258,12 @@
                 class="flower-img"
                 src=""
                 alt="Flor del día"
+                width="320"
+                height="320"
+                decoding="async"
                 onerror="this.hidden=true; document.getElementById('flower-fallback').hidden=false;"
               />
-              <div id="flower-fallback" class="flower-fallback" hidden>🪻</div>
+              <div id="flower-fallback" class="flower-fallback" hidden aria-hidden="true">🪻</div>
             </div>
 
             <div class="flower-meta">
@@ -188,38 +271,46 @@
               <p id="flower-scientific" class="flower-scientific">—</p>
               <p id="flower-meaning" class="flower-meaning">—</p>
               <button id="btn-flip-front" class="flip-hint-btn" type="button">
-                Toca para girar y leer su secreto ✦
+                Girar para leer su significado ✦
               </button>
             </div>
           </article>
 
-          <!-- REVERSO: PERGAMINO Y TINTA ENCANTADA -->
-          <article class="card-face card-back" id="card-back">
+          <!-- REVERSO: LENGUAJE DE LAS FLORES + MENSAJE SECRETO -->
+          <article class="card-face card-back" id="card-back" aria-label="Reverso de la carta">
             <div class="parchment-header">
-              <span id="letter-date" class="letter-date">—</span>
-              <button id="btn-flip-back" class="flip-return-btn" type="button" aria-label="Ver flor">
+              <div class="parchment-heading">
+                <span id="letter-date" class="letter-date">—</span>
+                <span id="back-flower-title" class="back-flower-title">Lenguaje de las flores</span>
+              </div>
+              <button id="btn-flip-back" class="flip-return-btn" type="button" aria-label="Ver frente de la flor">
                 ↻ Ver flor
               </button>
             </div>
 
-            <!-- Texto que se revela palabra por palabra estilo Mapa del Merodeador -->
+            <!-- Zona desplazable: descripción botánica + bloque inferior de mensaje secreto -->
             <div class="parchment-body">
-              <p id="enchanted-text" class="enchanted-text"></p>
+              <!-- Parte superior/central: significado en el lenguaje de las flores -->
+              <div class="floriography-block">
+                <span class="section-eyebrow">Lenguaje de las flores</span>
+                <p id="enchanted-text" class="enchanted-text"></p>
+              </div>
 
-              <!-- Sello de Voz (solo visible en Días de Sello Dorado con audio) -->
+              <!-- Sello de Voz (opcional, visible solo si existe audioVoz) -->
               <div id="voice-note-zone" class="voice-note-zone" hidden>
                 <button id="btn-voice-note" class="voice-btn" type="button">
-                  <span class="voice-wave">〰️</span> Escuchar nota de voz dorada
+                  <span class="voice-wave" aria-hidden="true">〰️</span> Escuchar nota de voz dorada
                 </button>
               </div>
 
-              <!-- Nota Secreta (P.D. Oculta escrita manualmente por ti) -->
-              <div id="secret-zone" class="secret-zone" hidden>
-                <button id="btn-secret" class="secret-trigger" type="button" aria-expanded="false">
-                  🪶 Revelar P.D. secreta
+              <!-- Parte inferior destacada: Mensaje secreto (~10 palabras) -->
+              <aside id="secret-zone" class="secret-zone" aria-label="Mensaje secreto" hidden>
+                <button id="btn-secret" class="secret-trigger" type="button" aria-expanded="false" aria-controls="secret-text">
+                  <span class="secret-label-icon" aria-hidden="true">✦</span>
+                  <span class="secret-label-text">Mensaje secreto</span>
                 </button>
                 <p id="secret-text" class="secret-text" hidden></p>
-              </div>
+              </aside>
             </div>
 
             <div class="parchment-footer">
@@ -234,7 +325,7 @@
     </section>
 
     <!-- -------------------------------------------------------
-         ESCENA 4: EL INVERNADERO (Cúpulas y Mi Ramo Favorito)
+         ESCENA 4: EL INVERNADERO (Cúpulas y Crear Ramo)
          ------------------------------------------------------- -->
     <section id="scene-greenhouse" class="scene" aria-label="Colección de flores">
       <div class="greenhouse-header">
@@ -245,25 +336,28 @@
             <img
               src="assets/buho/companero.webp"
               alt=""
+              width="78"
+              height="62"
+              decoding="async"
               onerror="this.hidden=true; this.nextElementSibling.hidden=false;"
             />
             <span hidden>🦉</span>
           </div>
         </div>
 
-        <!-- Selector de vistas: Estantería vs. Mi Ramo Favorito -->
-        <div class="view-switcher" role="tablist">
-          <button id="tab-shelves" class="switch-btn active" type="button" role="tab" aria-selected="true">
+        <!-- Selector de vistas: Cúpulas vs. Crear Ramo -->
+        <div class="view-switcher" role="tablist" aria-label="Vistas del invernadero">
+          <button id="tab-shelves" class="switch-btn active" type="button" role="tab" aria-selected="true" aria-controls="view-shelves">
             Cúpulas
           </button>
-          <button id="tab-bouquet" class="switch-btn" type="button" role="tab" aria-selected="false">
-            Mi Ramo Favorito ★
+          <button id="tab-bouquet" class="switch-btn" type="button" role="tab" aria-selected="false" aria-controls="view-bouquet">
+            Crear Ramo ★
           </button>
         </div>
       </div>
 
       <!-- Vista 1: Estantería de Cúpulas (paginada en alas de 12) -->
-      <div id="view-shelves" class="greenhouse-view active">
+      <div id="view-shelves" class="greenhouse-view active" role="tabpanel" aria-labelledby="tab-shelves">
         <div class="wing-pagination" id="wing-pagination" hidden>
           <button id="btn-prev-wing" class="wing-btn" type="button" aria-label="Ala anterior">‹</button>
           <span id="wing-label" class="wing-label">Ala de Amatista I</span>
@@ -273,14 +367,22 @@
         <div id="domes-grid" class="domes-grid"></div>
       </div>
 
-      <!-- Vista 2: Mi Ramo Favorito (Alquimia de Favoritas) -->
-      <div id="view-bouquet" class="greenhouse-view" hidden>
-        <p id="bouquet-alchemy-title" class="bouquet-title">Ramo en formación</p>
-        <div id="bouquet-stage" class="bouquet-stage">
-          <!-- Aquí app.js agrupará las flores favoritas con cinta morada y dorada -->
+      <!-- Vista 2: Apartado "Crear ramo" (composición interactiva con PNG transparentes) -->
+      <div id="view-bouquet" class="greenhouse-view bouquet-view" role="tabpanel" aria-labelledby="tab-bouquet" hidden>
+        <div class="bouquet-toolbar">
+          <p id="bouquet-alchemy-title" class="bouquet-title">Ramo en formación</p>
+          <button id="btn-reset-bouquet" class="bouquet-reset-btn" type="button" hidden>
+            ↻ Ordenar ramo
+          </button>
         </div>
+
+        <!-- Lienzo táctil aislado para acomodar flores sin arrastrar la página -->
+        <div id="bouquet-stage" class="bouquet-stage" aria-label="Escenario interactivo del ramo">
+          <!-- Aquí app.js coloca las flores PNG sin fondo y la cinta -->
+        </div>
+
         <p id="bouquet-empty-msg" class="bouquet-hint">
-          Marca tus flores preferidas con la estrella ★ para unirlas en tu ramo mágico.
+          Marca tus flores preferidas con la estrella ★ para unirlas y acomodarlas en tu ramo mágico.
         </p>
       </div>
     </section>
@@ -295,11 +397,11 @@
        ========================================================= -->
   <nav class="bottom-nav" aria-label="Navegación principal">
     <button id="nav-today" class="nav-btn active" type="button" data-target="scene-envelope">
-      <span class="nav-icon">✉️</span>
+      <span class="nav-icon" aria-hidden="true">✉️</span>
       <span class="nav-label">Carta de Hoy</span>
     </button>
     <button id="nav-greenhouse" class="nav-btn" type="button" data-target="scene-greenhouse">
-      <span class="nav-icon">🔮</span>
+      <span class="nav-icon" aria-hidden="true">🔮</span>
       <span class="nav-label">Invernadero</span>
     </button>
   </nav>
@@ -318,4 +420,4 @@
   <!-- Lógica principal de la aplicación -->
   <script src="app.js"></script>
 </body>
-</html> 
+</html>
