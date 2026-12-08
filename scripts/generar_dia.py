@@ -57,6 +57,16 @@ CATEGORIAS_BOTANICAS = [
 ]
 
 
+def es_carta_bienvenida(carta: dict) -> bool:
+    """Identifica la Carta #0 especial de bienvenida para protegerla siempre."""
+    return (
+        carta.get("esBienvenida") is True
+        or carta.get("tipo") == "bienvenida"
+        or carta.get("id") == "carta-000"
+        or carta.get("dia") == 0
+    )
+
+
 def cargar_historial() -> dict:
     """Lee todo el historial existente en data/historial.json."""
     with open(HISTORIAL_PATH, "r", encoding="utf-8") as f:
@@ -177,44 +187,50 @@ def calcular_similitud(texto_a: str, texto_b: str) -> float:
     return max(ratio_seq, jaccard)
 
 
-def extraer_registros_prohibidos(cartas_previas: list[dict]) -> dict:
+def extraer_registros_prohibidos(cartas_flores: list[dict]) -> dict:
     """
-    Extrae absolutamente todas las flores, nombres científicos y textos
-    (significados, dedicatorias y posdatas) ya existentes en data/historial.json.
+    Extrae absolutamente todas las flores, nombres científicos, significados,
+    descripciones florales y mensajes secretos ya existentes en data/historial.json.
     """
     flores = []
     significados = []
-    dedicatorias = []
-    notas_secretas = []
+    descripciones = []
+    mensajes_secretos = []
 
-    for c in cartas_previas:
+    for c in cartas_flores:
         flor = c.get("flor", {})
         carta = c.get("carta", {})
 
         nombre = flor.get("nombre", "").strip()
         cientifico = flor.get("nombreCientifico", "").strip()
         significado = flor.get("significado", "").strip()
-        dedicatoria = carta.get("dedicatoria", "").strip()
-        nota = carta.get("notaSecreta", "").strip()
+        descripcion = (
+            carta.get("descripcionFloral", "").strip()
+            or carta.get("dedicatoria", "").strip()
+        )
+        mensaje_secreto = (
+            carta.get("mensajeSecreto", "").strip()
+            or carta.get("notaSecreta", "").strip()
+        )
 
         if nombre or cientifico:
             flores.append(f"{nombre} ({cientifico})")
         if significado:
             significados.append(significado)
-        if dedicatoria:
-            dedicatorias.append(dedicatoria)
-        if nota:
-            notas_secretas.append(nota)
+        if descripcion:
+            descripciones.append(descripcion)
+        if mensaje_secreto:
+            mensajes_secretos.append(mensaje_secreto)
 
     return {
         "flores": flores,
         "significados": significados,
-        "dedicatorias": dedicatorias,
-        "notas_secretas": notas_secretas,
+        "descripciones": descripciones,
+        "mensajes_secretos": mensajes_secretos,
     }
 
 
-def validar_unicidad_absoluta(candidato: dict, cartas_previas: list[dict]) -> tuple[bool, str]:
+def validar_unicidad_absoluta(candidato: dict, cartas_flores: list[dict]) -> tuple[bool, str]:
     """
     Verifica en Python que ni la flor ni ninguno de sus textos existan o se parezcan
     a una entrada previa de data/historial.json.
@@ -224,7 +240,7 @@ def validar_unicidad_absoluta(candidato: dict, cartas_previas: list[dict]) -> tu
     cand_cientifico = normalizar_texto(candidato["nombreCientifico"])
     cand_genero = cand_cientifico.split()[0] if cand_cientifico else ""
 
-    for previa in cartas_previas:
+    for previa in cartas_flores:
         flor_prev = previa.get("flor", {})
         carta_prev = previa.get("carta", {})
         prev_id = previa.get("id", "desconocida")
@@ -233,7 +249,7 @@ def validar_unicidad_absoluta(candidato: dict, cartas_previas: list[dict]) -> tu
         prev_cientifico = normalizar_texto(flor_prev.get("nombreCientifico", ""))
         prev_genero = prev_cientifico.split()[0] if prev_cientifico else ""
 
-        # 1. Validar nombre común (exacto, contenido o muy parecido)
+        # 1. Validar nombre común
         if cand_nombre == prev_nombre:
             return False, f"Nombre común repetido exactamente con {prev_id} ('{flor_prev.get('nombre')}')."
         if prev_nombre and (cand_nombre in prev_nombre or prev_nombre in cand_nombre):
@@ -241,7 +257,7 @@ def validar_unicidad_absoluta(candidato: dict, cartas_previas: list[dict]) -> tu
         if difflib.SequenceMatcher(None, cand_nombre, prev_nombre).ratio() >= 0.78:
             return False, f"Nombre común demasiado parecido a {prev_id} ('{flor_prev.get('nombre')}')."
 
-        # 2. Validar nombre científico (exacto, mismo género+parecido o muy similar)
+        # 2. Validar nombre científico y género botánico
         if cand_cientifico == prev_cientifico:
             return False, f"Nombre científico repetido exactamente con {prev_id} ('{flor_prev.get('nombreCientifico')}')."
         if difflib.SequenceMatcher(None, cand_cientifico, prev_cientifico).ratio() >= 0.80:
@@ -249,20 +265,22 @@ def validar_unicidad_absoluta(candidato: dict, cartas_previas: list[dict]) -> tu
         if cand_genero and cand_genero == prev_genero:
             return False, f"Mismo género botánico ('{cand_genero}') que {prev_id} ('{flor_prev.get('nombreCientifico')}')."
 
-        # 3. Validar significado poético en el lenguaje de las flores
+        # 3. Validar significado breve en el lenguaje de las flores
         sim_sig = calcular_similitud(candidato["significado"], flor_prev.get("significado", ""))
         if sim_sig >= 0.62:
             return False, f"Significado floral demasiado parecido al de {prev_id} (similitud {sim_sig:.2f})."
 
-        # 4. Validar dedicatoria
-        sim_ded = calcular_similitud(candidato["dedicatoria"], carta_prev.get("dedicatoria", ""))
-        if sim_ded >= 0.58:
-            return False, f"Dedicatoria demasiado parecida a la de {prev_id} (similitud {sim_ded:.2f})."
+        # 4. Validar descripción floral (zona principal del reverso)
+        prev_desc = carta_prev.get("descripcionFloral") or carta_prev.get("dedicatoria", "")
+        sim_desc = calcular_similitud(candidato["descripcionFloral"], prev_desc)
+        if sim_desc >= 0.58:
+            return False, f"Descripción floral demasiado parecida a la de {prev_id} (similitud {sim_desc:.2f})."
 
-        # 5. Validar nota secreta (posdata)
-        sim_nota = calcular_similitud(candidato["notaSecreta"], carta_prev.get("notaSecreta", ""))
-        if sim_nota >= 0.62:
-            return False, f"Nota secreta demasiado parecida a la de {prev_id} (similitud {sim_nota:.2f})."
+        # 5. Validar mensaje secreto (zona inferior del reverso)
+        prev_secreto = carta_prev.get("mensajeSecreto") or carta_prev.get("notaSecreta", "")
+        sim_secreto = calcular_similitud(candidato["mensajeSecreto"], prev_secreto)
+        if sim_secreto >= 0.60:
+            return False, f"Mensaje secreto demasiado parecido al de {prev_id} (similitud {sim_secreto:.2f})."
 
     return True, ""
 
@@ -445,7 +463,7 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
 
 
 # =============================================================================
-# 4. GENERACIÓN DE TEXTO CON GEMINI (UNICIDAD ABSOLUTA + REVERSO POÉTICO)
+# 4. GENERACIÓN DE TEXTO CON GEMINI (NUEVO REVERSO + UNICIDAD ABSOLUTA)
 # =============================================================================
 
 def obtener_modelos_gemini_activos() -> list[str]:
@@ -494,23 +512,32 @@ def obtener_modelos_gemini_activos() -> list[str]:
 
 def _validar_y_normalizar_carta(resultado: dict) -> dict | None:
     """
-    Exige que existan todos los campos críticos: nombre de la planta, nombre científico,
-    significado poético en el lenguaje de las flores (reverso de la carta), dedicatoria y posdata.
+    Exige todos los campos del nuevo diseño de carta:
+    - Adelante: nombre y nombre científico.
+    - Atrás (zona principal): significado breve + descripcionFloral (floriografía).
+    - Atrás (zona inferior — Mensaje secreto): poema breve de ~10 palabras (entre 6 y 16).
     """
     nombre = str(resultado.get("nombre", "")).strip()
     nombre_cientifico = str(resultado.get("nombreCientifico", "")).strip()
     significado = str(resultado.get("significado", "")).strip()
-    dedicatoria = str(resultado.get("dedicatoria", "")).strip()
-    nota_secreta = str(resultado.get("notaSecreta", "")).strip()
+    descripcion_floral = str(
+        resultado.get("descripcionFloral") or resultado.get("dedicatoria") or ""
+    ).strip()
+    mensaje_secreto = str(
+        resultado.get("mensajeSecreto") or resultado.get("notaSecreta") or ""
+    ).strip()
     color_acento = str(resultado.get("colorAcento", "#C084FC")).strip()
 
-    if not nombre or not nombre_cientifico or not significado or not dedicatoria:
+    # Quitar prefijo "P.D." si el modelo lo llegara a incluir por costumbre
+    mensaje_secreto = re.sub(r"^P\.?\s*D\.?\s*[:\-]?\s*", "", mensaje_secreto, flags=re.IGNORECASE).strip()
+
+    if not nombre or not nombre_cientifico or not significado or not descripcion_floral or not mensaje_secreto:
         return None
 
-    if not nota_secreta:
-        nota_secreta = "P.D. Incluso entre mil flores, mis ojos siempre te buscarían a ti."
-    elif not nota_secreta.startswith("P.D."):
-        nota_secreta = f"P.D. {nota_secreta}"
+    palabras_secreto = len(mensaje_secreto.split())
+    if palabras_secreto < 6 or palabras_secreto > 16:
+        print(f"[AVISO] Mensaje secreto fuera de rango ({palabras_secreto} palabras): '{mensaje_secreto}'")
+        return None
 
     if not re.fullmatch(r"#[0-9A-Fa-f]{6}", color_acento):
         color_acento = "#C084FC"
@@ -519,32 +546,32 @@ def _validar_y_normalizar_carta(resultado: dict) -> dict | None:
         "nombre": nombre,
         "nombreCientifico": nombre_cientifico,
         "significado": significado,
+        "descripcionFloral": descripcion_floral,
+        "mensajeSecreto": mensaje_secreto,
         "colorAcento": color_acento,
-        "dedicatoria": dedicatoria,
-        "notaSecreta": nota_secreta,
     }
 
 
-def generar_texto_carta(cartas_previas: list[dict], nuevo_dia: int, es_hito: bool) -> dict:
+def generar_texto_carta(cartas_flores: list[dict], nuevo_dia: int, es_hito: bool) -> dict:
     """
-    Lee todo el historial previo, inyecta todas las flores y textos existentes como
-    lista estrictamente prohibida en el prompt y valida en Python que la respuesta sea
+    Lee todo el historial de flores previas, inyecta todas las especies y textos existentes
+    como lista estrictamente prohibida en el prompt y valida en Python que la respuesta sea
     100 % inédita, regenerando automáticamente si detecta cualquier repetición o parecido.
     """
     if not GEMINI_API_KEY:
         raise RuntimeError("Falta la variable de entorno GEMINI_API_KEY.")
 
-    prohibidos = extraer_registros_prohibidos(cartas_previas)
+    prohibidos = extraer_registros_prohibidos(cartas_flores)
     flores_prohibidas = list(prohibidos["flores"])
     significados_prohibidos = list(prohibidos["significados"])
-    dedicatorias_prohibidas = list(prohibidos["dedicatorias"])
-    notas_prohibidas = list(prohibidos["notas_secretas"])
+    descripciones_prohibidas = list(prohibidos["descripciones"])
+    secretos_prohibidos = list(prohibidos["mensajes_secretos"])
 
     categoria_hoy = CATEGORIAS_BOTANICAS[nuevo_dia % len(CATEGORIAS_BOTANICAS)]
     instruccion_hito = (
         "HOY ES UN DÍA LEGENDARIO (HITO ESPECIAL): Elige una flor mítica, simbólica o extraordinaria "
-        "(como Asfódelo, Prímula nocturna, Katniss/Saeta de agua, Edelweiss o Diente de León dorado) "
-        "con un mensaje aún más profundo."
+        "(como Asfódelo, Prímula nocturna, Saeta de agua, Edelweiss o Diente de León dorado) "
+        "con un simbolismo floral aún más memorable."
         if es_hito
         else f"Hoy enfócate preferiblemente en la familia de: {categoria_hoy}."
     )
@@ -555,11 +582,11 @@ def generar_texto_carta(cartas_previas: list[dict], nuevo_dia: int, es_hito: boo
     for intento in range(1, MAX_INTENTOS_UNICIDAD + 1):
         bloque_flores = "\n".join(f"  - {f}" for f in flores_prohibidas) or "  - Ninguna todavía"
         bloque_significados = "\n".join(f"  - {s}" for s in significados_prohibidos) or "  - Ninguno todavía"
-        bloque_dedicatorias = "\n".join(f"  - {d}" for d in dedicatorias_prohibidas) or "  - Ninguna todavía"
-        bloque_notas = "\n".join(f"  - {n}" for n in notas_prohibidas) or "  - Ninguna todavía"
+        bloque_descripciones = "\n".join(f"  - {d}" for d in descripciones_prohibidas) or "  - Ninguna todavía"
+        bloque_secretos = "\n".join(f"  - {m}" for m in secretos_prohibidos) or "  - Ninguno todavía"
 
         prompt = f"""
-Eres el guardián poético de "El Invernadero Amatista", un herbarium mágico digital creado como regalo romántico diario.
+Eres el guardián botánico y poético de "El Invernadero Amatista", un herbarium mágico digital creado como regalo diario.
 Hoy corresponde crear la carta del Día {nuevo_dia}.
 {instruccion_hito}
 
@@ -570,32 +597,34 @@ Hoy corresponde crear la carta del Día {nuevo_dia}.
 2. SIGNIFICADOS FLORALES YA USADOS (PROHIBIDO repetir o parafrasear):
 {bloque_significados}
 
-3. DEDICATORIAS YA USADAS (PROHIBIDO reutilizar frases, estructuras, aperturas o metáforas similares):
-{bloque_dedicatorias}
+3. DESCRIPCIONES FLORALES YA USADAS (PROHIBIDO reutilizar frases, aperturas o explicaciones similares):
+{bloque_descripciones}
 
-4. POSDATAS YA USADAS (PROHIBIDO repetir ideas como "guardar pétalos" si ya apareció):
-{bloque_notas}
+4. MENSAJES SECRETOS YA USADOS (PROHIBIDO repetir versos, estructuras o ideas similares):
+{bloque_secretos}
+
+=== ESTRUCTURA OBLIGATORIA DE LA CARTA ===
+- ADELANTE: Nombre común y nombre científico de la planta.
+- ATRÁS (ZONA PRINCIPAL — "descripcionFloral"): Un párrafo claro, elegante y evocador (45 a 65 palabras) que describa las características de la planta y explique su significado tradicional en el lenguaje de las flores (floriografía).
+- ATRÁS (ZONA INFERIOR — "mensajeSecreto"): Un poema breve y cercano de aproximadamente 10 palabras (estrictamente entre 8 y 12 palabras) que una el significado de esa flor con un sentimiento cálido hacia ella (ejemplo de tono: "Estoy feliz por estar cada día contigo, floreciendo juntos."). NO incluyas "P.D." al inicio.
 
 === REGLAS ESTRICTAS E INQUEBRANTABLES ===
-1. UNICIDAD ABSOLUTA: La especie botánica, su significado, su dedicatoria y su posdata deben ser 100 % inéditos y claramente distintos a todo lo listado arriba.
-2. LENGUAJE DE LAS FLORES (REVERSO DE LA CARTA): El campo "significado" NUNCA puede estar vacío; debe ser un mensaje poético breve (8 a 14 palabras) basado en la floriografía (el lenguaje de las flores).
-3. POSDATA OBLIGATORIA: El campo "notaSecreta" NUNCA puede estar vacío. Debe ser una frase íntima, original y breve (8 a 15 palabras) que empiece exactamente con "P.D. ".
-4. Devuelve ÚNICAMENTE un objeto JSON válido (sin bloques markdown ```json ni texto adicional) con esta estructura exacta:
+1. UNICIDAD ABSOLUTA: La especie, su significado, su descripción en floriografía y su mensaje secreto deben ser 100 % inéditos y claramente distintos a todo lo listado arriba.
+2. Devuelve ÚNICAMENTE un objeto JSON válido (sin bloques markdown ```json ni texto adicional) con esta estructura exacta:
 {{
   "nombre": "Nombre común en español de la planta o flor",
   "nombreCientifico": "Nombre científico exacto en latín (Género especie)",
-  "significado": "Mensaje poético en el lenguaje de las flores para el reverso de la carta",
-  "colorAcento": "#C084FC",
-  "dedicatoria": "Un párrafo literario, cálido, completamente original y delicado de 45 a 65 palabras conectando la naturaleza de esa flor con la luz, dulzura y singularidad de ella.",
-  "notaSecreta": "P.D. Una confidencia o detalle cálido breve e inédito pensado solo para ella hoy."
+  "significado": "Resumen poético breve (6 a 10 palabras) de su significado en el lenguaje de las flores",
+  "descripcionFloral": "Descripción botánica y significado tradicional de la planta en el lenguaje de las flores (45 a 65 palabras).",
+  "mensajeSecreto": "Poema breve de aproximadamente 10 palabras uniendo la flor con un sentimiento cercano.",
+  "colorAcento": "#C084FC"
 }}
-5. Para "colorAcento", elige un tono hexadecimal armonioso entre amatista, lavanda, violeta suave o rosa malva (#C084FC, #A855F7, #D8B4FE, #E879F9, #F0ABFC).
-6. Mantén un tono íntimo, sereno, elegante y natural, sin cursilerías exageradas.
+3. Para "colorAcento", elige un tono hexadecimal armonioso entre amatista, lavanda, violeta suave o rosa malva (#C084FC, #A855F7, #D8B4FE, #E879F9, #F0ABFC).
+4. Mantén un tono íntimo, sereno, elegante y natural, sin cursilerías exageradas.
 """
 
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
-            # Aumenta ligeramente la creatividad en reintentos para salir de repeticiones
             "generationConfig": {"temperature": min(1.0, 0.88 + (intento - 1) * 0.03)},
         }
 
@@ -647,12 +676,12 @@ Hoy corresponde crear la carta del Día {nuevo_dia}.
         resultado = _validar_y_normalizar_carta(resultado_crudo)
         if resultado is None:
             print(
-                f"[AVISO] Faltan campos obligatorios (nombre o significado floral) "
+                f"[AVISO] Respuesta incompleta o mensaje secreto fuera de longitud "
                 f"en intento {intento}. Regenerando..."
             )
             continue
 
-        es_inedito, motivo = validar_unicidad_absoluta(resultado, cartas_previas)
+        es_inedito, motivo = validar_unicidad_absoluta(resultado, cartas_flores)
         if es_inedito:
             print(f"[OK] Carta 100 % inédita validada: {resultado['nombre']} ({resultado['nombreCientifico']}).")
             return resultado
@@ -661,8 +690,8 @@ Hoy corresponde crear la carta del Día {nuevo_dia}.
         print(f"[AVISO] Candidato descartado en intento {intento}: {motivo} Regenerando automáticamente...")
         flores_prohibidas.append(f"{resultado['nombre']} ({resultado['nombreCientifico']})")
         significados_prohibidos.append(resultado["significado"])
-        dedicatorias_prohibidas.append(resultado["dedicatoria"])
-        notas_prohibidas.append(resultado["notaSecreta"])
+        descripciones_prohibidas.append(resultado["descripcionFloral"])
+        secretos_prohibidos.append(resultado["mensajeSecreto"])
 
     raise RuntimeError(
         f"No se pudo obtener una flor y texto 100 % inéditos tras {MAX_INTENTOS_UNICIDAD} intentos."
@@ -674,10 +703,14 @@ def main() -> None:
     cartas = historial.get("cartas", [])
     historial_modificado = False
 
-    # 0. Si faltan imágenes de días previos, las completa como PNG con transparencia real
-    for carta in cartas:
-        ruta_img = carta["flor"]["imagen"]
-        if not os.path.exists(ruta_img):
+    # Separar la Carta #0 de bienvenida (intocable) de las cartas florales diarias
+    cartas_bienvenida = [c for c in cartas if es_carta_bienvenida(c)]
+    cartas_flores = [c for c in cartas if not es_carta_bienvenida(c)]
+
+    # 0. Si faltan imágenes de días previos (solo en cartas florales), las completa como PNG transparente
+    for carta in cartas_flores:
+        ruta_img = carta.get("flor", {}).get("imagen", "")
+        if ruta_img and not os.path.exists(ruta_img):
             print(f"[INFO] Generando ilustración pendiente para {carta['id']}...")
             nueva_ruta = generar_imagen_flor(
                 carta["flor"]["nombre"],
@@ -688,23 +721,25 @@ def main() -> None:
                 carta["flor"]["imagen"] = nueva_ruta
                 historial_modificado = True
 
-    # 1. CANDADO ESTRICTO DE 1 CARTA POR DÍA
-    fechas_existentes = {c["fecha"] for c in cartas}
+    # 1. CANDADO ESTRICTO DE 1 CARTA FLORAL POR DÍA (la Carta #0 no activa el candado)
+    fechas_existentes = {c.get("fecha") for c in cartas_flores}
     if HOY_STR in fechas_existentes:
         if historial_modificado:
+            # Reconstruir garantizando que la Carta #0 quede siempre intacta al inicio
+            historial["cartas"] = cartas_bienvenida + cartas_flores
             guardar_historial(historial)
-        print(f"[CANDADO ACTIVO] Ya existe una carta para hoy ({HOY_STR}). No se genera nada nuevo.")
+        print(f"[CANDADO ACTIVO] Ya existe una carta floral para hoy ({HOY_STR}). No se genera nada nuevo.")
         return
 
     # 2. Calcular número de día e ID correlativo (PNG transparente real)
-    nuevo_dia = max((c["dia"] for c in cartas), default=0) + 1
+    nuevo_dia = max((c.get("dia", 0) for c in cartas_flores), default=0) + 1
     nuevo_id = f"flor-{nuevo_dia:03d}"
     ruta_imagen = f"{FLORES_DIR}/{nuevo_id}.png"
     es_hito = (nuevo_dia % 7 == 0) or (nuevo_dia == 1)
 
     print(f"[INFO] Generando Día {nuevo_dia} ({HOY_STR}) -> {nuevo_id}...")
 
-    contenido = generar_texto_carta(cartas, nuevo_dia, es_hito)
+    contenido = generar_texto_carta(cartas_flores, nuevo_dia, es_hito)
     ruta_imagen_final = generar_imagen_flor(
         contenido["nombre"],
         contenido["nombreCientifico"],
@@ -713,10 +748,12 @@ def main() -> None:
 
     # Doble garantía antes de guardar en data/historial.json
     nombre_planta = contenido["nombre"].strip()
-    mensaje_flores = contenido["significado"].strip()
-    if not nombre_planta or not mensaje_flores:
+    significado_floral = contenido["significado"].strip()
+    descripcion_floral = contenido["descripcionFloral"].strip()
+    mensaje_secreto = contenido["mensajeSecreto"].strip()
+    if not all([nombre_planta, significado_floral, descripcion_floral, mensaje_secreto]):
         raise RuntimeError(
-            "Validación fallida: el nombre de la planta o su significado en el lenguaje de las flores está vacío."
+            "Validación fallida: falta algún campo obligatorio de la carta antes de guardar."
         )
 
     nueva_carta = {
@@ -728,13 +765,17 @@ def main() -> None:
         "flor": {
             "nombre": nombre_planta,
             "nombreCientifico": contenido["nombreCientifico"],
-            "significado": mensaje_flores,
+            "significado": significado_floral,
             "imagen": ruta_imagen_final,
             "colorAcento": contenido["colorAcento"],
         },
         "carta": {
-            "dedicatoria": contenido["dedicatoria"],
-            "notaSecreta": contenido["notaSecreta"],
+            # Campos explícitos de la nueva estructura del reverso
+            "descripcionFloral": descripcion_floral,
+            "mensajeSecreto": mensaje_secreto,
+            # Alias compatibles con vistas existentes de app.js
+            "dedicatoria": descripcion_floral,
+            "notaSecreta": mensaje_secreto,
             "audioVoz": "",
         },
         "estado": {
@@ -743,13 +784,15 @@ def main() -> None:
         },
     }
 
-    cartas.append(nueva_carta)
+    cartas_flores.append(nueva_carta)
+
+    # Blindaje absoluto: la Carta #0 de bienvenida siempre permanece intacta al inicio
     historial["config"]["ultimoDia"] = nuevo_dia
-    historial["cartas"] = cartas
+    historial["cartas"] = cartas_bienvenida + cartas_flores
 
     guardar_historial(historial)
     print(
-        f"[ÉXITO] Día {nuevo_dia} ({nombre_planta} — \"{mensaje_flores}\") "
+        f"[ÉXITO] Día {nuevo_dia} ({nombre_planta} — \"{mensaje_secreto}\") "
         f"añadido al Invernadero Amatista."
     )
 
