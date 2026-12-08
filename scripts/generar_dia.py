@@ -1,9 +1,12 @@
+import difflib
 import io
 import json
 import os
 import re
 import time
+import unicodedata
 import urllib.parse
+from collections import deque
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -21,6 +24,27 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 HF_TOKEN = os.environ.get("HF_TOKEN", "").strip()
 HF_IMAGE_MODEL = "black-forest-labs/FLUX.1-schnell"
 
+# --- CONFIGURACIÓN DE RED, REINTENTOS Y UNICIDAD ---
+# (15s de timeout de conexión, 120s de timeout de lectura)
+API_TIMEOUT = (15, 120)
+MAX_REINTENTOS_HTTP = 3
+PAUSA_BASE_SEGUNDOS = 5
+CODIGOS_TEMPORALES = {429, 500, 502, 503, 504}
+
+# Número máximo de regeneraciones automáticas si se detecta una flor o texto repetido/parecido
+MAX_INTENTOS_UNICIDAD = 6
+
+# Stopwords en español para medir similitud semántica real entre textos
+STOPWORDS_ES = {
+    "de", "la", "que", "el", "en", "y", "a", "los", "del", "se", "las", "por",
+    "un", "para", "con", "no", "una", "su", "al", "lo", "como", "mas", "pero",
+    "sus", "le", "ya", "o", "este", "si", "porque", "esta", "entre", "cuando",
+    "muy", "sin", "sobre", "tambien", "me", "hasta", "hay", "donde", "quien",
+    "desde", "todo", "nos", "durante", "todos", "uno", "les", "ni", "contra",
+    "otros", "ese", "eso", "ante", "ellos", "e", "esto", "mi", "mis", "tu",
+    "tus", "ti", "es", "son", "ser", "fue", "pd",
+}
+
 # Familias botánicas rotativas para garantizar variedad infinita sin repeticiones
 CATEGORIAS_BOTANICAS = [
     "orquídeas exóticas o epífitas raras",
@@ -33,35 +57,320 @@ CATEGORIAS_BOTANICAS = [
 ]
 
 
-def cargar_historial():
+def cargar_historial() -> dict:
+    """Lee todo el historial existente en data/historial.json."""
     with open(HISTORIAL_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
-def guardar_historial(data):
+def guardar_historial(data: dict) -> None:
+    """Guarda el historial en data/historial.json asegurando directorio y UTF-8."""
+    os.makedirs(os.path.dirname(HISTORIAL_PATH), exist_ok=True)
     with open(HISTORIAL_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 
-def quitar_fondo_blanco(img: Image.Image, umbral: int = 242) -> Image.Image:
-    """Convierte el fondo blanco puro en transparencia limpia para que la flor flote sobre la carta."""
+# =============================================================================
+# 1. PETICIONES HTTP CON TIMEOUT (15, 120) Y 3 REINTENTOS PROGRESIVOS
+# =============================================================================
+
+def hacer_peticion_con_reintentos(
+    metodo: str,
+    url: str,
+    *,
+    max_reintentos: int = MAX_REINTENTOS_HTTP,
+    timeout: tuple[int, int] = API_TIMEOUT,
+    pausa_base: int = PAUSA_BASE_SEGUNDOS,
+    descripcion: str = "API",
+    **kwargs,
+) -> requests.Response:
+    """
+    Envuelve cualquier petición a la API con timeout=(15, 120) y 3 reintentos automáticos
+    con pausa progresiva (5s, 10s, 20s) ante ReadTimeout o errores temporales 429/503.
+    """
+    ultimo_error = None
+    ultima_respuesta = None
+
+    for intento in range(1, max_reintentos + 1):
+        try:
+            resp = requests.request(metodo, url, timeout=timeout, **kwargs)
+            ultima_respuesta = resp
+
+            if resp.status_code in CODIGOS_TEMPORALES:
+                print(
+                    f"[AVISO] {descripcion} respondió HTTP {resp.status_code} "
+                    f"(intento {intento}/{max_reintentos})."
+                )
+                if intento < max_reintentos:
+                    pausa = pausa_base * (2 ** (intento - 1))
+                    print(f"[INFO] Pausa progresiva de {pausa}s antes de reintentar {descripcion}...")
+                    time.sleep(pausa)
+                    continue
+                return resp
+
+            return resp
+
+        except (
+            requests.exceptions.ReadTimeout,
+            requests.exceptions.ConnectTimeout,
+            requests.exceptions.ConnectionError,
+            requests.exceptions.Timeout,
+        ) as exc:
+            ultimo_error = exc
+            print(
+                f"[AVISO] Timeout/conexión en {descripcion} "
+                f"(intento {intento}/{max_reintentos}): {exc}"
+            )
+            if intento < max_reintentos:
+                pausa = pausa_base * (2 ** (intento - 1))
+                print(f"[INFO] Pausa progresiva de {pausa}s antes de reintentar {descripcion}...")
+                time.sleep(pausa)
+
+    if ultima_respuesta is not None:
+        return ultima_respuesta
+    raise RuntimeError(
+        f"Fallo definitivo en {descripcion} tras {max_reintentos} intentos: {ultimo_error}"
+    ) from ultimo_error
+
+
+# =============================================================================
+# 2. UTILIDADES DE UNICIDAD ABSOLUTA (CERO REPETICIONES NI PARECIDOS)
+# =============================================================================
+
+def normalizar_texto(texto: str) -> str:
+    """Elimina acentos, puntuación, mayúsculas y espacios redundantes para comparaciones estrictas."""
+    sin_tildes = "".join(
+        ch for ch in unicodedata.normalize("NFD", texto.lower())
+        if unicodedata.category(ch) != "Mn"
+    )
+    solo_alfanum = re.sub(r"[^a-z0-9\s]", " ", sin_tildes)
+    return re.sub(r"\s+", " ", solo_alfanum).strip()
+
+
+def extraer_palabras_clave(texto: str) -> set[str]:
+    """Extrae palabras significativas (sin stopwords ni palabras muy cortas)."""
+    tokens = normalizar_texto(texto).split()
+    return {t for t in tokens if len(t) > 2 and t not in STOPWORDS_ES}
+
+
+def calcular_similitud(texto_a: str, texto_b: str) -> float:
+    """
+    Combina similitud de secuencia (SequenceMatcher) y solapamiento léxico (Jaccard)
+    para detectar tanto copias exactas como paráfrasis cercanas.
+    """
+    norm_a = normalizar_texto(texto_a)
+    norm_b = normalizar_texto(texto_b)
+    if not norm_a or not norm_b:
+        return 0.0
+    if norm_a == norm_b:
+        return 1.0
+
+    ratio_seq = difflib.SequenceMatcher(None, norm_a, norm_b).ratio()
+
+    claves_a = extraer_palabras_clave(texto_a)
+    claves_b = extraer_palabras_clave(texto_b)
+    if claves_a and claves_b:
+        jaccard = len(claves_a & claves_b) / len(claves_a | claves_b)
+    else:
+        jaccard = 0.0
+
+    return max(ratio_seq, jaccard)
+
+
+def extraer_registros_prohibidos(cartas_previas: list[dict]) -> dict:
+    """
+    Extrae absolutamente todas las flores, nombres científicos y textos
+    (significados, dedicatorias y posdatas) ya existentes en data/historial.json.
+    """
+    flores = []
+    significados = []
+    dedicatorias = []
+    notas_secretas = []
+
+    for c in cartas_previas:
+        flor = c.get("flor", {})
+        carta = c.get("carta", {})
+
+        nombre = flor.get("nombre", "").strip()
+        cientifico = flor.get("nombreCientifico", "").strip()
+        significado = flor.get("significado", "").strip()
+        dedicatoria = carta.get("dedicatoria", "").strip()
+        nota = carta.get("notaSecreta", "").strip()
+
+        if nombre or cientifico:
+            flores.append(f"{nombre} ({cientifico})")
+        if significado:
+            significados.append(significado)
+        if dedicatoria:
+            dedicatorias.append(dedicatoria)
+        if nota:
+            notas_secretas.append(nota)
+
+    return {
+        "flores": flores,
+        "significados": significados,
+        "dedicatorias": dedicatorias,
+        "notas_secretas": notas_secretas,
+    }
+
+
+def validar_unicidad_absoluta(candidato: dict, cartas_previas: list[dict]) -> tuple[bool, str]:
+    """
+    Verifica en Python que ni la flor ni ninguno de sus textos existan o se parezcan
+    a una entrada previa de data/historial.json.
+    Devuelve (True, "") si es 100 % inédito, o (False, motivo) si debe descartarse.
+    """
+    cand_nombre = normalizar_texto(candidato["nombre"])
+    cand_cientifico = normalizar_texto(candidato["nombreCientifico"])
+    cand_genero = cand_cientifico.split()[0] if cand_cientifico else ""
+
+    for previa in cartas_previas:
+        flor_prev = previa.get("flor", {})
+        carta_prev = previa.get("carta", {})
+        prev_id = previa.get("id", "desconocida")
+
+        prev_nombre = normalizar_texto(flor_prev.get("nombre", ""))
+        prev_cientifico = normalizar_texto(flor_prev.get("nombreCientifico", ""))
+        prev_genero = prev_cientifico.split()[0] if prev_cientifico else ""
+
+        # 1. Validar nombre común (exacto, contenido o muy parecido)
+        if cand_nombre == prev_nombre:
+            return False, f"Nombre común repetido exactamente con {prev_id} ('{flor_prev.get('nombre')}')."
+        if prev_nombre and (cand_nombre in prev_nombre or prev_nombre in cand_nombre):
+            return False, f"Nombre común incluido o demasiado cercano a {prev_id} ('{flor_prev.get('nombre')}')."
+        if difflib.SequenceMatcher(None, cand_nombre, prev_nombre).ratio() >= 0.78:
+            return False, f"Nombre común demasiado parecido a {prev_id} ('{flor_prev.get('nombre')}')."
+
+        # 2. Validar nombre científico (exacto, mismo género+parecido o muy similar)
+        if cand_cientifico == prev_cientifico:
+            return False, f"Nombre científico repetido exactamente con {prev_id} ('{flor_prev.get('nombreCientifico')}')."
+        if difflib.SequenceMatcher(None, cand_cientifico, prev_cientifico).ratio() >= 0.80:
+            return False, f"Nombre científico demasiado parecido a {prev_id} ('{flor_prev.get('nombreCientifico')}')."
+        if cand_genero and cand_genero == prev_genero:
+            return False, f"Mismo género botánico ('{cand_genero}') que {prev_id} ('{flor_prev.get('nombreCientifico')}')."
+
+        # 3. Validar significado poético en el lenguaje de las flores
+        sim_sig = calcular_similitud(candidato["significado"], flor_prev.get("significado", ""))
+        if sim_sig >= 0.62:
+            return False, f"Significado floral demasiado parecido al de {prev_id} (similitud {sim_sig:.2f})."
+
+        # 4. Validar dedicatoria
+        sim_ded = calcular_similitud(candidato["dedicatoria"], carta_prev.get("dedicatoria", ""))
+        if sim_ded >= 0.58:
+            return False, f"Dedicatoria demasiado parecida a la de {prev_id} (similitud {sim_ded:.2f})."
+
+        # 5. Validar nota secreta (posdata)
+        sim_nota = calcular_similitud(candidato["notaSecreta"], carta_prev.get("notaSecreta", ""))
+        if sim_nota >= 0.62:
+            return False, f"Nota secreta demasiado parecida a la de {prev_id} (similitud {sim_nota:.2f})."
+
+    return True, ""
+
+
+# =============================================================================
+# 3. GENERACIÓN DE IMAGEN PNG CON FONDO TRANSPARENTE REAL
+# =============================================================================
+
+def _limpiar_halos_alpha(img: Image.Image, umbral_ruido: int = 12) -> Image.Image:
+    """Elimina píxeles residuales casi invisibles para superponer flores limpiamente en 'crear ramo'."""
     img = img.convert("RGBA")
     datos = img.getdata()
-    nuevos_pixeles = []
-    for r, g, b, a in datos:
-        if r >= umbral and g >= umbral and b >= umbral:
-            nuevos_pixeles.append((255, 255, 255, 0))
-        elif r >= umbral - 15 and g >= umbral - 15 and b >= umbral - 15:
-            alpha = int(255 * (1 - (min(r, g, b) - (umbral - 15)) / 15))
-            nuevos_pixeles.append((r, g, b, max(0, min(255, alpha))))
-        else:
-            nuevos_pixeles.append((r, g, b, a))
-    img.putdata(nuevos_pixeles)
+    limpios = [
+        (0, 0, 0, 0) if a < umbral_ruido else (r, g, b, a)
+        for r, g, b, a in datos
+    ]
+    img.putdata(limpios)
     return img
 
 
-def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: str):
-    """Genera 1 ilustración botánica en formato .webp con respaldo gratuito automático."""
+def _quitar_fondo_por_bordes(
+    img: Image.Image,
+    tolerancia: int = 48,
+    suavizado: int = 24,
+) -> Image.Image:
+    """
+    Respaldo algorítmico sin IA: detecta el color sólido del fondo muestreando el perímetro
+    y aplica flood-fill (BFS) desde los bordes para eliminarlo sin perforar pétalos claros.
+    """
+    img = img.convert("RGBA")
+    ancho, alto = img.size
+    pixeles = img.load()
+
+    muestras = [
+        pixeles[0, 0][:3],
+        pixeles[ancho - 1, 0][:3],
+        pixeles[0, alto - 1][:3],
+        pixeles[ancho - 1, alto - 1][:3],
+        pixeles[ancho // 2, 0][:3],
+        pixeles[ancho // 2, alto - 1][:3],
+        pixeles[0, alto // 2][:3],
+        pixeles[ancho - 1, alto // 2][:3],
+    ]
+    bg_r = sorted(m[0] for m in muestras)[len(muestras) // 2]
+    bg_g = sorted(m[1] for m in muestras)[len(muestras) // 2]
+    bg_b = sorted(m[2] for m in muestras)[len(muestras) // 2]
+
+    def distancia_fondo(r: int, g: int, b: int) -> float:
+        return ((r - bg_r) ** 2 + (g - bg_g) ** 2 + (b - bg_b) ** 2) ** 0.5
+
+    visitados = [[False] * ancho for _ in range(alto)]
+    cola: deque[tuple[int, int]] = deque()
+
+    for x in range(ancho):
+        cola.append((x, 0))
+        cola.append((x, alto - 1))
+    for y in range(alto):
+        cola.append((0, y))
+        cola.append((ancho - 1, y))
+
+    while cola:
+        x, y = cola.popleft()
+        if visitados[y][x]:
+            continue
+        visitados[y][x] = True
+
+        r, g, b, a = pixeles[x, y]
+        dist = distancia_fondo(r, g, b)
+
+        if dist <= tolerancia:
+            pixeles[x, y] = (0, 0, 0, 0)
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= nx < ancho and 0 <= ny < alto and not visitados[ny][nx]:
+                    cola.append((nx, ny))
+        elif dist <= tolerancia + suavizado:
+            factor = (dist - tolerancia) / suavizado
+            nuevo_alpha = int(a * max(0.0, min(1.0, factor)))
+            pixeles[x, y] = (r, g, b, nuevo_alpha)
+
+    return _limpiar_halos_alpha(img)
+
+
+def eliminar_fondo_real(img: Image.Image) -> Image.Image:
+    """
+    Elimina cualquier fondo sólido y devuelve una imagen RGBA con canal alfa real.
+    Usa rembg (recorte por IA) como primera opción y flood-fill por bordes como respaldo.
+    """
+    img_rgba = img.convert("RGBA")
+
+    try:
+        from rembg import remove as rembg_remove
+
+        resultado = rembg_remove(img_rgba)
+        if isinstance(resultado, bytes):
+            resultado = Image.open(io.BytesIO(resultado))
+        resultado = _limpiar_halos_alpha(resultado.convert("RGBA"))
+        print("[OK] Fondo eliminado con rembg (transparencia real).")
+        return resultado
+    except Exception as exc:
+        print(f"[AVISO] rembg no disponible o falló ({exc}). Usando recorte inteligente por bordes...")
+        return _quitar_fondo_por_bordes(img_rgba)
+
+
+def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: str) -> str:
+    """
+    Genera 1 ilustración botánica y la guarda siempre en assets/ como PNG con fondo
+    transparente real para evitar cuadros blancos al superponer flores en 'crear ramo'.
+    """
     prompt = (
         f"Single botanical watercolor and fine vintage ink illustration of a blooming {nombre_flor} "
         f"({nombre_cientifico}) flower stem with delicate leaves, subtle amethyst and soft lavender mystical glow, "
@@ -71,58 +380,84 @@ def generar_imagen_flor(nombre_flor: str, nombre_cientifico: str, ruta_salida: s
 
     bytes_imagen = None
 
-    # Intento 1: Hugging Face (si tiene saldo gratuito disponible)
+    # Intento 1: Hugging Face con timeout (15, 120) y 3 reintentos progresivos
     if HF_TOKEN:
-        url_hf = "https://" + f"router.huggingface.co/hf-inference/models/{HF_IMAGE_MODEL}"
+        url_hf = f"https://router.huggingface.co/hf-inference/models/{HF_IMAGE_MODEL}"
         headers = {
             "Authorization": f"Bearer {HF_TOKEN}",
             "Content-Type": "application/json",
         }
         try:
-            resp = requests.post(url_hf, headers=headers, json={"inputs": prompt}, timeout=60)
-            if resp.status_code == 200:
+            resp = hacer_peticion_con_reintentos(
+                "POST",
+                url_hf,
+                headers=headers,
+                json={"inputs": prompt},
+                descripcion="Hugging Face Imagen",
+            )
+            if resp.status_code == 200 and resp.content:
                 bytes_imagen = resp.content
                 print("[OK] Imagen generada con Hugging Face.")
             else:
-                print(f"[AVISO] Hugging Face respondió {resp.status_code}. Usando generador gratuito de respaldo...")
-        except Exception as e:
-            print(f"[AVISO] Error en Hugging Face ({e}). Usando generador gratuito de respaldo...")
+                print(
+                    f"[AVISO] Hugging Face respondió {resp.status_code}. "
+                    "Usando generador gratuito de respaldo..."
+                )
+        except Exception as exc:
+            print(f"[AVISO] Error en Hugging Face ({exc}). Usando generador gratuito de respaldo...")
 
-    # Intento 2: Respaldo 100 % gratuito sin límites de saldo (Pollinations Flux)
+    # Intento 2: Respaldo 100 % gratuito (Pollinations Flux) con timeout (15, 120) y 3 reintentos
     if bytes_imagen is None:
         prompt_codificado = urllib.parse.quote(prompt)
         semilla = int(datetime.now(TZ_PERU).strftime("%Y%m%d"))
         url_free = (
-            "https://"
-            + f"image.pollinations.ai/prompt/{prompt_codificado}"
-            + f"?width=768&height=768&model=flux&seed={semilla}&nologo=true"
+            f"https://image.pollinations.ai/prompt/{prompt_codificado}"
+            f"?width=768&height=768&model=flux&seed={semilla}&nologo=true"
         )
-        for intento in range(1, 4):
-            resp = requests.get(url_free, timeout=90)
+        try:
+            resp = hacer_peticion_con_reintentos(
+                "GET",
+                url_free,
+                descripcion="Pollinations Flux",
+            )
             if resp.status_code == 200 and resp.content:
                 bytes_imagen = resp.content
                 print("[OK] Imagen generada con respaldo gratuito.")
-                break
-            print(f"[AVISO] Reintentando imagen gratuita ({intento}/3)...")
-            time.sleep(6)
+        except Exception as exc:
+            print(f"[AVISO] Error en respaldo gratuito ({exc}).")
 
     if not bytes_imagen:
         raise RuntimeError("No se pudo generar la ilustración de la flor tras varios intentos.")
 
     imagen = Image.open(io.BytesIO(bytes_imagen))
     imagen = imagen.resize((768, 768), Image.Resampling.LANCZOS)
-    imagen_sin_fondo = quitar_fondo_blanco(imagen)
+    imagen_transparente = eliminar_fondo_real(imagen)
+
+    # Forzar siempre extensión .png con canal alfa real
+    base, ext = os.path.splitext(ruta_salida)
+    if ext.lower() != ".png":
+        ruta_salida = f"{base}.png"
 
     os.makedirs(os.path.dirname(ruta_salida), exist_ok=True)
-    imagen_sin_fondo.save(ruta_salida, format="WEBP", quality=88)
-    print(f"[OK] Imagen guardada: {ruta_salida}")
+    imagen_transparente.save(ruta_salida, format="PNG", optimize=True)
+    print(f"[OK] Imagen PNG con fondo transparente guardada: {ruta_salida}")
+    return ruta_salida
 
+
+# =============================================================================
+# 4. GENERACIÓN DE TEXTO CON GEMINI (UNICIDAD ABSOLUTA + REVERSO POÉTICO)
+# =============================================================================
 
 def obtener_modelos_gemini_activos() -> list[str]:
-    """Obtiene todos los modelos Gemini de texto habilitados en tu cuenta gratuita."""
-    base_api = "https://" + "generativelanguage.googleapis.com/v1beta"
+    """Obtiene los modelos Gemini de texto habilitados usando timeout (15, 120) y reintentos."""
+    base_api = "https://generativelanguage.googleapis.com/v1beta"
     url_modelos = f"{base_api}/models?key={GEMINI_API_KEY}"
-    resp_modelos = requests.get(url_modelos, timeout=30)
+
+    resp_modelos = hacer_peticion_con_reintentos(
+        "GET",
+        url_modelos,
+        descripcion="Lista de modelos Gemini",
+    )
     resp_modelos.raise_for_status()
     modelos_disponibles = resp_modelos.json().get("models", [])
 
@@ -143,7 +478,6 @@ def obtener_modelos_gemini_activos() -> list[str]:
     if not candidatos:
         raise RuntimeError("No se encontró ningún modelo Gemini de texto activo para esta API key.")
 
-    # Priorizar modelos Flash estables antes que 'latest' o 'pro'
     def prioridad(nombre: str) -> int:
         n = nombre.lower()
         if "flash" in n and "latest" not in n and "lite" not in n:
@@ -158,20 +492,55 @@ def obtener_modelos_gemini_activos() -> list[str]:
     return candidatos
 
 
+def _validar_y_normalizar_carta(resultado: dict) -> dict | None:
+    """
+    Exige que existan todos los campos críticos: nombre de la planta, nombre científico,
+    significado poético en el lenguaje de las flores (reverso de la carta), dedicatoria y posdata.
+    """
+    nombre = str(resultado.get("nombre", "")).strip()
+    nombre_cientifico = str(resultado.get("nombreCientifico", "")).strip()
+    significado = str(resultado.get("significado", "")).strip()
+    dedicatoria = str(resultado.get("dedicatoria", "")).strip()
+    nota_secreta = str(resultado.get("notaSecreta", "")).strip()
+    color_acento = str(resultado.get("colorAcento", "#C084FC")).strip()
+
+    if not nombre or not nombre_cientifico or not significado or not dedicatoria:
+        return None
+
+    if not nota_secreta:
+        nota_secreta = "P.D. Incluso entre mil flores, mis ojos siempre te buscarían a ti."
+    elif not nota_secreta.startswith("P.D."):
+        nota_secreta = f"P.D. {nota_secreta}"
+
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", color_acento):
+        color_acento = "#C084FC"
+
+    return {
+        "nombre": nombre,
+        "nombreCientifico": nombre_cientifico,
+        "significado": significado,
+        "colorAcento": color_acento,
+        "dedicatoria": dedicatoria,
+        "notaSecreta": nota_secreta,
+    }
+
+
 def generar_texto_carta(cartas_previas: list[dict], nuevo_dia: int, es_hito: bool) -> dict:
-    """Pide a Gemini una especie botánica irrepetible con reintentos ante saturación 503."""
+    """
+    Lee todo el historial previo, inyecta todas las flores y textos existentes como
+    lista estrictamente prohibida en el prompt y valida en Python que la respuesta sea
+    100 % inédita, regenerando automáticamente si detecta cualquier repetición o parecido.
+    """
     if not GEMINI_API_KEY:
         raise RuntimeError("Falta la variable de entorno GEMINI_API_KEY.")
 
-    nombres_prohibidos = {c["flor"]["nombre"].strip().lower() for c in cartas_previas}
-    cientificos_prohibidos = {c["flor"]["nombreCientifico"].strip().lower() for c in cartas_previas}
-    flores_existentes = [
-        f"{c['flor']['nombre']} ({c['flor']['nombreCientifico']})" for c in cartas_previas
-    ]
+    prohibidos = extraer_registros_prohibidos(cartas_previas)
+    flores_prohibidas = list(prohibidos["flores"])
+    significados_prohibidos = list(prohibidos["significados"])
+    dedicatorias_prohibidas = list(prohibidos["dedicatorias"])
+    notas_prohibidas = list(prohibidos["notas_secretas"])
 
-    lista_evitar = ", ".join(flores_existentes) if flores_existentes else "ninguna"
     categoria_hoy = CATEGORIAS_BOTANICAS[nuevo_dia % len(CATEGORIAS_BOTANICAS)]
-
     instruccion_hito = (
         "HOY ES UN DÍA LEGENDARIO (HITO ESPECIAL): Elige una flor mítica, simbólica o extraordinaria "
         "(como Asfódelo, Prímula nocturna, Katniss/Saeta de agua, Edelweiss o Diente de León dorado) "
@@ -180,112 +549,175 @@ def generar_texto_carta(cartas_previas: list[dict], nuevo_dia: int, es_hito: boo
         else f"Hoy enfócate preferiblemente en la familia de: {categoria_hoy}."
     )
 
-    base_api = "https://" + "generativelanguage.googleapis.com/v1beta"
+    base_api = "https://generativelanguage.googleapis.com/v1beta"
     modelos = obtener_modelos_gemini_activos()
 
-    for intento in range(1, 4):
+    for intento in range(1, MAX_INTENTOS_UNICIDAD + 1):
+        bloque_flores = "\n".join(f"  - {f}" for f in flores_prohibidas) or "  - Ninguna todavía"
+        bloque_significados = "\n".join(f"  - {s}" for s in significados_prohibidos) or "  - Ninguno todavía"
+        bloque_dedicatorias = "\n".join(f"  - {d}" for d in dedicatorias_prohibidas) or "  - Ninguna todavía"
+        bloque_notas = "\n".join(f"  - {n}" for n in notas_prohibidas) or "  - Ninguna todavía"
+
         prompt = f"""
 Eres el guardián poético de "El Invernadero Amatista", un herbarium mágico digital creado como regalo romántico diario.
 Hoy corresponde crear la carta del Día {nuevo_dia}.
 {instruccion_hito}
 
-REGLAS ESTRICTAS E INQUEBRANTABLES:
-1. PROHIBIDO REPETIR ESPECIES: Elige una especie botánica real que NO esté en esta lista (ni por nombre común ni por nombre científico ni sinónimos): [{lista_evitar}].
-2. POSDATA OBLIGATORIA: El campo "notaSecreta" NUNCA puede estar vacío. Debe ser siempre una frase íntima, tierna y breve (8 a 15 palabras) que empiece exactamente con "P.D. ".
-3. Devuelve ÚNICAMENTE un objeto JSON válido (sin bloques markdown ```json ni texto adicional) con esta estructura exacta:
+=== LISTA ESTRICTAMENTE PROHIBIDA (YA EXISTE EN data/historial.json) ===
+1. FLORES Y NOMBRES CIENTÍFICOS PROHIBIDOS (ni el mismo nombre, ni sinónimos, ni el mismo género botánico):
+{bloque_flores}
+
+2. SIGNIFICADOS FLORALES YA USADOS (PROHIBIDO repetir o parafrasear):
+{bloque_significados}
+
+3. DEDICATORIAS YA USADAS (PROHIBIDO reutilizar frases, estructuras, aperturas o metáforas similares):
+{bloque_dedicatorias}
+
+4. POSDATAS YA USADAS (PROHIBIDO repetir ideas como "guardar pétalos" si ya apareció):
+{bloque_notas}
+
+=== REGLAS ESTRICTAS E INQUEBRANTABLES ===
+1. UNICIDAD ABSOLUTA: La especie botánica, su significado, su dedicatoria y su posdata deben ser 100 % inéditos y claramente distintos a todo lo listado arriba.
+2. LENGUAJE DE LAS FLORES (REVERSO DE LA CARTA): El campo "significado" NUNCA puede estar vacío; debe ser un mensaje poético breve (8 a 14 palabras) basado en la floriografía (el lenguaje de las flores).
+3. POSDATA OBLIGATORIA: El campo "notaSecreta" NUNCA puede estar vacío. Debe ser una frase íntima, original y breve (8 a 15 palabras) que empiece exactamente con "P.D. ".
+4. Devuelve ÚNICAMENTE un objeto JSON válido (sin bloques markdown ```json ni texto adicional) con esta estructura exacta:
 {{
-  "nombre": "Nombre común en español de la flor",
+  "nombre": "Nombre común en español de la planta o flor",
   "nombreCientifico": "Nombre científico exacto en latín (Género especie)",
-  "significado": "Frase corta (6 a 10 palabras) con su simbolismo botánico y afectivo",
+  "significado": "Mensaje poético en el lenguaje de las flores para el reverso de la carta",
   "colorAcento": "#C084FC",
-  "dedicatoria": "Un párrafo literario, cálido y delicado de 45 a 65 palabras conectando la naturaleza de esa flor con la luz, dulzura y singularidad de ella.",
-  "notaSecreta": "P.D. Una confidencia o detalle cálido breve pensado solo para ella hoy."
+  "dedicatoria": "Un párrafo literario, cálido, completamente original y delicado de 45 a 65 palabras conectando la naturaleza de esa flor con la luz, dulzura y singularidad de ella.",
+  "notaSecreta": "P.D. Una confidencia o detalle cálido breve e inédito pensado solo para ella hoy."
 }}
-4. Para "colorAcento", elige un tono hexadecimal armonioso entre amatista, lavanda, violeta suave o rosa malva (#C084FC, #A855F7, #D8B4FE, #E879F9, #F0ABFC).
-5. Mantén un tono íntimo, sereno, elegante y natural, sin cursilerías exageradas.
+5. Para "colorAcento", elige un tono hexadecimal armonioso entre amatista, lavanda, violeta suave o rosa malva (#C084FC, #A855F7, #D8B4FE, #E879F9, #F0ABFC).
+6. Mantén un tono íntimo, sereno, elegante y natural, sin cursilerías exageradas.
 """
 
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.9},
+            # Aumenta ligeramente la creatividad en reintentos para salir de repeticiones
+            "generationConfig": {"temperature": min(1.0, 0.88 + (intento - 1) * 0.03)},
         }
 
         data = None
-        for ronda in range(1, 3):
-            for modelo in modelos:
-                print(f"[INFO] Probando {modelo} (ronda {ronda})...")
-                url = f"{base_api}/{modelo}:generateContent?key={GEMINI_API_KEY}"
-                resp = requests.post(url, json=payload, timeout=45)
-                if resp.status_code in (400, 404, 429, 500, 502, 503, 504):
-                    print(f"[AVISO] {modelo} respondió {resp.status_code}. Probando siguiente...")
-                    time.sleep(3)
-                    continue
-                resp.raise_for_status()
-                data = resp.json()
-                break
-            if data is not None:
-                break
-            time.sleep(10)
+        for modelo in modelos:
+            print(f"[INFO] Consultando modelo {modelo} (intento de unicidad {intento}/{MAX_INTENTOS_UNICIDAD})...")
+            url = f"{base_api}/{modelo}:generateContent?key={GEMINI_API_KEY}"
+            try:
+                resp = hacer_peticion_con_reintentos(
+                    "POST",
+                    url,
+                    json=payload,
+                    descripcion=f"Gemini ({modelo})",
+                )
+            except RuntimeError as exc:
+                print(f"[AVISO] {modelo} falló tras los reintentos ({exc}). Probando siguiente modelo...")
+                continue
+
+            if resp.status_code in (400, 404, 429, 500, 502, 503, 504):
+                print(f"[AVISO] {modelo} devolvió HTTP {resp.status_code}. Probando siguiente modelo...")
+                continue
+
+            resp.raise_for_status()
+            data = resp.json()
+            break
 
         if data is None:
-            raise RuntimeError("Los servidores de Gemini están temporalmente ocupados. Reintenta en 1 minuto.")
+            raise RuntimeError(
+                "Todos los modelos de Gemini fallaron o superaron el tiempo de espera. Reintenta más tarde."
+            )
 
-        texto_crudo = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-        coincidencia = re.search(r"\{[\s\S]*\}", texto_crudo)
-        if not coincidencia:
+        try:
+            texto_crudo = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        except (KeyError, IndexError, TypeError) as exc:
+            print(f"[AVISO] Respuesta inesperada de Gemini en intento {intento}: {exc}")
             continue
 
-        resultado = json.loads(coincidencia.group(0))
+        coincidencia = re.search(r"\{[\s\S]*\}", texto_crudo)
+        if not coincidencia:
+            print(f"[AVISO] No se encontró JSON válido en el intento {intento}. Regenerando...")
+            continue
 
-        nombre_nuevo = resultado.get("nombre", "").strip().lower()
-        cientifico_nuevo = resultado.get("nombreCientifico", "").strip().lower()
+        try:
+            resultado_crudo = json.loads(coincidencia.group(0))
+        except json.JSONDecodeError as exc:
+            print(f"[AVISO] Error al parsear JSON en el intento {intento}: {exc}. Regenerando...")
+            continue
 
-        if nombre_nuevo and nombre_nuevo not in nombres_prohibidos and cientifico_nuevo not in cientificos_prohibidos:
-            posdata = resultado.get("notaSecreta", "").strip()
-            if not posdata:
-                posdata = "P.D. Incluso entre mil flores, mis ojos siempre te buscarían a ti."
-            elif not posdata.startswith("P.D."):
-                posdata = f"P.D. {posdata}"
-            resultado["notaSecreta"] = posdata
+        resultado = _validar_y_normalizar_carta(resultado_crudo)
+        if resultado is None:
+            print(
+                f"[AVISO] Faltan campos obligatorios (nombre o significado floral) "
+                f"en intento {intento}. Regenerando..."
+            )
+            continue
+
+        es_inedito, motivo = validar_unicidad_absoluta(resultado, cartas_previas)
+        if es_inedito:
+            print(f"[OK] Carta 100 % inédita validada: {resultado['nombre']} ({resultado['nombreCientifico']}).")
             return resultado
 
-        print(f"[AVISO] Especie repetida detectada en intento {intento} ({nombre_nuevo}). Reintentando...")
-        lista_evitar += f", {resultado.get('nombre')} ({resultado.get('nombreCientifico')})"
+        # Descartar e inyectar el candidato rechazado en las listas prohibidas para el siguiente intento
+        print(f"[AVISO] Candidato descartado en intento {intento}: {motivo} Regenerando automáticamente...")
+        flores_prohibidas.append(f"{resultado['nombre']} ({resultado['nombreCientifico']})")
+        significados_prohibidos.append(resultado["significado"])
+        dedicatorias_prohibidas.append(resultado["dedicatoria"])
+        notas_prohibidas.append(resultado["notaSecreta"])
 
-    raise RuntimeError("No se pudo obtener una especie botánica nueva tras 3 intentos.")
+    raise RuntimeError(
+        f"No se pudo obtener una flor y texto 100 % inéditos tras {MAX_INTENTOS_UNICIDAD} intentos."
+    )
 
 
-def main():
+def main() -> None:
     historial = cargar_historial()
     cartas = historial.get("cartas", [])
+    historial_modificado = False
 
-    # 0. Si faltan imágenes de días previos, las completa una sola vez
+    # 0. Si faltan imágenes de días previos, las completa como PNG con transparencia real
     for carta in cartas:
         ruta_img = carta["flor"]["imagen"]
         if not os.path.exists(ruta_img):
             print(f"[INFO] Generando ilustración pendiente para {carta['id']}...")
-            generar_imagen_flor(
+            nueva_ruta = generar_imagen_flor(
                 carta["flor"]["nombre"],
                 carta["flor"]["nombreCientifico"],
                 ruta_img,
             )
+            if nueva_ruta != ruta_img:
+                carta["flor"]["imagen"] = nueva_ruta
+                historial_modificado = True
 
     # 1. CANDADO ESTRICTO DE 1 CARTA POR DÍA
     fechas_existentes = {c["fecha"] for c in cartas}
     if HOY_STR in fechas_existentes:
+        if historial_modificado:
+            guardar_historial(historial)
         print(f"[CANDADO ACTIVO] Ya existe una carta para hoy ({HOY_STR}). No se genera nada nuevo.")
         return
 
-    # 2. Calcular número de día e ID correlativo
+    # 2. Calcular número de día e ID correlativo (PNG transparente real)
     nuevo_dia = max((c["dia"] for c in cartas), default=0) + 1
     nuevo_id = f"flor-{nuevo_dia:03d}"
-    ruta_imagen = f"{FLORES_DIR}/{nuevo_id}.webp"
+    ruta_imagen = f"{FLORES_DIR}/{nuevo_id}.png"
     es_hito = (nuevo_dia % 7 == 0) or (nuevo_dia == 1)
 
     print(f"[INFO] Generando Día {nuevo_dia} ({HOY_STR}) -> {nuevo_id}...")
 
     contenido = generar_texto_carta(cartas, nuevo_dia, es_hito)
-    generar_imagen_flor(contenido["nombre"], contenido["nombreCientifico"], ruta_imagen)
+    ruta_imagen_final = generar_imagen_flor(
+        contenido["nombre"],
+        contenido["nombreCientifico"],
+        ruta_imagen,
+    )
+
+    # Doble garantía antes de guardar en data/historial.json
+    nombre_planta = contenido["nombre"].strip()
+    mensaje_flores = contenido["significado"].strip()
+    if not nombre_planta or not mensaje_flores:
+        raise RuntimeError(
+            "Validación fallida: el nombre de la planta o su significado en el lenguaje de las flores está vacío."
+        )
 
     nueva_carta = {
         "id": nuevo_id,
@@ -294,11 +726,11 @@ def main():
         "tipo": "sello_dorado" if es_hito else "normal",
         "selloEmblema": "sinsajo" if es_hito else "pluma",
         "flor": {
-            "nombre": contenido["nombre"],
+            "nombre": nombre_planta,
             "nombreCientifico": contenido["nombreCientifico"],
-            "significado": contenido["significado"],
-            "imagen": ruta_imagen,
-            "colorAcento": contenido.get("colorAcento", "#C084FC"),
+            "significado": mensaje_flores,
+            "imagen": ruta_imagen_final,
+            "colorAcento": contenido["colorAcento"],
         },
         "carta": {
             "dedicatoria": contenido["dedicatoria"],
@@ -316,7 +748,10 @@ def main():
     historial["cartas"] = cartas
 
     guardar_historial(historial)
-    print(f"[ÉXITO] Día {nuevo_dia} ({contenido['nombre']}) añadido al Invernadero Amatista.")
+    print(
+        f"[ÉXITO] Día {nuevo_dia} ({nombre_planta} — \"{mensaje_flores}\") "
+        f"añadido al Invernadero Amatista."
+    )
 
 
 if __name__ == "__main__":
