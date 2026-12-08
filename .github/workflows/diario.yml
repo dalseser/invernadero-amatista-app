@@ -1,35 +1,44 @@
-{
-  "config": {
-    "ultimoDia": 0,
-    "fechaInicio": "2026-12-07",
-    "nombreInvernadero": "El Invernadero Amatista"
-  },
-  "cartas": [
-    {
-      "id": "carta-000",
-      "dia": 0,
-      "fecha": "2026-12-07",
-      "tipo": "bienvenida",
-      "esBienvenida": true,
-      "selloEmblema": "sinsajo",
-      "flor": {
-        "nombre": "Rosa Amatista",
-        "nombreCientifico": "Rosa hybrida",
-        "significado": "Un jardín eterno donde ninguna flor se marchita jamás",
-        "imagen": "assets/flores/flor-000.png",
-        "colorAcento": "#C084FC"
-      },
-      "carta": {
-        "descripcionFloral": "Me dijiste una vez que no te gusta que las plantas se mueran; por eso construí este pequeño invernadero para ti, un lugar donde habitan todas las flores del mundo y ninguna se marchita jamás, para que cada día guarde un detalle especial pensado solo en ti. Confieso que dudé mucho sobre qué rosa elegir para empezar: sé que hay una que te encanta, pero también sé que te recuerda a tu película. Así que decidí no regalarte solo una, sino un jardín infinito que florecerá contigo, día tras día, siempre vivo y siempre tuyo.",
-        "mensajeSecreto": "Que este jardín eterno te recuerde cuánto ilumina tu presencia cada día.",
-        "dedicatoria": "Me dijiste una vez que no te gusta que las plantas se mueran; por eso construí este pequeño invernadero para ti, un lugar donde habitan todas las flores del mundo y ninguna se marchita jamás, para que cada día guarde un detalle especial pensado solo en ti. Confieso que dudé mucho sobre qué rosa elegir para empezar: sé que hay una que te encanta, pero también sé que te recuerda a tu película. Así que decidí no regalarte solo una, sino un jardín infinito que florecerá contigo, día tras día, siempre vivo y siempre tuyo.",
-        "notaSecreta": "Que este jardín eterno te recuerde cuánto ilumina tu presencia cada día.",
-        "audioVoz": ""
-      },
-      "estado": {
-        "abierta": false,
-        "favorita": true
-      }
-    }
-  ]
-}
+name: Florecer Diario - El Invernadero Amatista
+
+on:
+  schedule:
+    # 05:05 UTC equivale a 00:05 AM en Lima, Perú (UTC-5)
+    - cron: '5 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generar-flor-diaria:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Ejecutar generador diario (1 flor + 1 carta)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/generar_dia.py
+
+      - name: Guardar nueva flor y carta en el repositorio
+        run: |
+          git config user.name "Guardian del Invernadero"
+          git config user.email "bot@invernadero-amatista.local"
+          git add data/historial.json assets/flores/
+          if ! git diff --staged --quiet; then
+            git commit -m "Nueva flor diaria ($(date -u +'%Y-%m-%d'))"
+            git push
+          else
+            echo "Sin cambios nuevos hoy."
+          fi
