@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 2,
+    "ultimoDia": 3,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -74,6 +74,32 @@
         "mensajeSecreto": "Eres el refugio cálido donde mi corazón siempre desea habitar.",
         "dedicatoria": "Esta joya de los Andes, venerada por civilizaciones antiguas, despliega campanas vibrantes que desafían la aridez de las alturas. En la floriografía, la Kantuta representa la hospitalidad y la herencia compartida. Sus pétalos encendidos simbolizan la calidez que persiste incluso en el frío viento de la montaña, recordándonos que la belleza verdadera siempre encuentra refugio en la unidad.",
         "notaSecreta": "Eres el refugio cálido donde mi corazón siempre desea habitar.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-003",
+      "dia": 3,
+      "fecha": "2026-12-09",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Jacinto Azul",
+        "nombreCientifico": "Hyacinthus orientalis",
+        "significado": "La constancia del afecto y la sinceridad del alma",
+        "imagen": "assets/flores/flor-003.png",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "descripcionFloral": "Esta joya de los jardines clásicos brota con racimos de campanas cerúleas que exhalan un perfume embriagador. En la floriografía victoriana, el jacinto azul simboliza la constancia y la honestidad profunda. Sus flores densas representan la solidez de los vínculos verdaderos, recordándonos que la belleza más duradera nace de la paciencia y la fidelidad hacia lo que amamos sinceramente.",
+        "mensajeSecreto": "Mi constancia es eterna, como el perfume de este jacinto.",
+        "musica": "",
+        "dedicatoria": "Esta joya de los jardines clásicos brota con racimos de campanas cerúleas que exhalan un perfume embriagador. En la floriografía victoriana, el jacinto azul simboliza la constancia y la honestidad profunda. Sus flores densas representan la solidez de los vínculos verdaderos, recordándonos que la belleza más duradera nace de la paciencia y la fidelidad hacia lo que amamos sinceramente.",
+        "notaSecreta": "Mi constancia es eterna, como el perfume de este jacinto.",
         "audioVoz": ""
       },
       "estado": {
