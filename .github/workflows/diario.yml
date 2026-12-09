@@ -1,44 +1,66 @@
 name: Florecer Diario - El Invernadero Amatista
 
 on:
-  schedule:
-    # 05:05 UTC equivale a 00:05 AM en Lima, Perú (UTC-5)
-    - cron: '5 5 * * *'
-  workflow_dispatch:
+schedule:
+# 00:05 AM hora de Lima, Perú (UTC-5) — Generación principal del día
+- cron: '5 5 * * *'
+# 05:30 AM hora de Lima, Perú (UTC-5) — Reintento automático de respaldo
+# (Si a las 00:05 ya se generó la flor de hoy, el candado del script sale al instante sin duplicar)
+- cron: '30 10 * * *'
+workflow_dispatch: # Permite ejecutarlo manualmente cuando quieras desde la pestaña Actions
 
 permissions:
-  contents: write
+contents: write
+
+concurrency:
+group: florecer-diario
+cancel-in-progress: false
 
 jobs:
-  generar-flor-diaria:
-    runs-on: ubuntu-latest
+generar-flor-del-dia:
+runs-on: ubuntu-latest
+timeout-minutes: 15
 
-    steps:
-      - name: Descargar repositorio
-        uses: actions/checkout@v4
+steps:
+  - name: Descargar repositorio
+    uses: actions/checkout@v4
+    with:
+      fetch-depth: 0
 
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+  - name: Configurar Python 3.11
+    uses: actions/setup-python@v5
+    with:
+      python-version: '3.11'
+      cache: 'pip'
 
-      - name: Instalar dependencias
-        run: pip install -r requirements.txt
+  - name: Instalar dependencias
+    run: |
+      python -m pip install --upgrade pip
+      pip install -r requirements.txt
 
-      - name: Ejecutar generador diario (1 flor + 1 carta)
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: python scripts/generar_dia.py
+  - name: Ejecutar generador diario (1 flor + 1 carta)
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    run: python scripts/generar_dia.py
 
-      - name: Guardar nueva flor y carta en el repositorio
-        run: |
-          git config user.name "Guardian del Invernadero"
-          git config user.email "bot@invernadero-amatista.local"
-          git add data/historial.json assets/flores/
-          if ! git diff --staged --quiet; then
-            git commit -m "Nueva flor diaria ($(date -u +'%Y-%m-%d'))"
-            git push
-          else
-            echo "Sin cambios nuevos hoy."
-          fi
+  - name: Guardar y publicar la nueva flor en GitHub
+    run: |
+      git config --local user.email "github-actions[bot]@users.noreply.github.com"
+      git config --local user.name "El Guardián del Invernadero"
+
+      git add data/historial.json assets/flores/
+
+      if [ -z "$(git status --porcelain)" ]; then
+        echo "[INFO] No hay cambios nuevos que publicar hoy."
+        exit 0
+      fi
+
+      FECHA_LIMA=$(TZ="America/Lima" date +"%Y-%m-%d")
+      git commit -m "🌸 Nueva flor del invernadero (${FECHA_LIMA})"
+
+      # Sincroniza por si editaste manualmente algún archivo (música, logo, etc.) antes de subir
+      git pull --rebase origin "${GITHUB_REF_NAME}"
+      git push origin "${GITHUB_REF_NAME}"
