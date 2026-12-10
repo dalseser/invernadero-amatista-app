@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 3,
+    "ultimoDia": 4,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -100,6 +100,32 @@
         "musica": "",
         "dedicatoria": "Esta joya de los jardines clásicos brota con racimos de campanas cerúleas que exhalan un perfume embriagador. En la floriografía victoriana, el jacinto azul simboliza la constancia y la honestidad profunda. Sus flores densas representan la solidez de los vínculos verdaderos, recordándonos que la belleza más duradera nace de la paciencia y la fidelidad hacia lo que amamos sinceramente.",
         "notaSecreta": "Mi constancia es eterna, como el perfume de este jacinto.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-004",
+      "dia": 4,
+      "fecha": "2026-12-10",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Madreselva",
+        "nombreCientifico": "Lonicera caprifolium",
+        "significado": "La felicidad compartida y la dulzura de los sueños comunes",
+        "imagen": "assets/flores/flor-004.png",
+        "colorAcento": "#D8B4FE"
+      },
+      "carta": {
+        "descripcionFloral": "Esta enredadera trepadora, famosa por su perfume embriagador que se intensifica al atardecer, despliega flores tubulares de tonos pálidos y dorados. En la floriografía, la madreselva representa la felicidad compartida y la benevolencia. Sus zarcillos buscan siempre la luz mientras abrazan su soporte, simbolizando cómo los sueños comunes y la amabilidad mutua permiten que el afecto florezca en cualquier rincón.",
+        "mensajeSecreto": "Nuestros sueños se entrelazan buscando siempre la luz de tu sonrisa.",
+        "musica": "",
+        "dedicatoria": "Esta enredadera trepadora, famosa por su perfume embriagador que se intensifica al atardecer, despliega flores tubulares de tonos pálidos y dorados. En la floriografía, la madreselva representa la felicidad compartida y la benevolencia. Sus zarcillos buscan siempre la luz mientras abrazan su soporte, simbolizando cómo los sueños comunes y la amabilidad mutua permiten que el afecto florezca en cualquier rincón.",
+        "notaSecreta": "Nuestros sueños se entrelazan buscando siempre la luz de tu sonrisa.",
         "audioVoz": ""
       },
       "estado": {
