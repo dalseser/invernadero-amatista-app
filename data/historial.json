@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 4,
+    "ultimoDia": 5,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -126,6 +126,32 @@
         "musica": "",
         "dedicatoria": "Esta enredadera trepadora, famosa por su perfume embriagador que se intensifica al atardecer, despliega flores tubulares de tonos pálidos y dorados. En la floriografía, la madreselva representa la felicidad compartida y la benevolencia. Sus zarcillos buscan siempre la luz mientras abrazan su soporte, simbolizando cómo los sueños comunes y la amabilidad mutua permiten que el afecto florezca en cualquier rincón.",
         "notaSecreta": "Nuestros sueños se entrelazan buscando siempre la luz de tu sonrisa.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-005",
+      "dia": 5,
+      "fecha": "2026-12-11",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Manzanilla",
+        "nombreCientifico": "Matricaria chamomilla",
+        "significado": "La fuerza serena que florece ante cualquier dificultad externa",
+        "imagen": "assets/flores/flor-005.png",
+        "colorAcento": "#D8B4FE"
+      },
+      "carta": {
+        "descripcionFloral": "Esta delicada hierba, de pétalos blancos radiantes y centro dorado, ha sido el bálsamo de civilizaciones desde la antigua Grecia. Sus finas hojas plumosas exhalan un aroma dulce que aquieta el espíritu. En la floriografía, la manzanilla simboliza la energía en la adversidad y la paciencia, recordándonos que la paz interior es la medicina más poderosa ante cualquier tormenta.",
+        "mensajeSecreto": "Tu calma sana mi alma como este pequeño sol de oro.",
+        "musica": "",
+        "dedicatoria": "Esta delicada hierba, de pétalos blancos radiantes y centro dorado, ha sido el bálsamo de civilizaciones desde la antigua Grecia. Sus finas hojas plumosas exhalan un aroma dulce que aquieta el espíritu. En la floriografía, la manzanilla simboliza la energía en la adversidad y la paciencia, recordándonos que la paz interior es la medicina más poderosa ante cualquier tormenta.",
+        "notaSecreta": "Tu calma sana mi alma como este pequeño sol de oro.",
         "audioVoz": ""
       },
       "estado": {
