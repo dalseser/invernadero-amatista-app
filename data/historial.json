@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 5,
+    "ultimoDia": 6,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -152,6 +152,32 @@
         "musica": "",
         "dedicatoria": "Esta delicada hierba, de pétalos blancos radiantes y centro dorado, ha sido el bálsamo de civilizaciones desde la antigua Grecia. Sus finas hojas plumosas exhalan un aroma dulce que aquieta el espíritu. En la floriografía, la manzanilla simboliza la energía en la adversidad y la paciencia, recordándonos que la paz interior es la medicina más poderosa ante cualquier tormenta.",
         "notaSecreta": "Tu calma sana mi alma como este pequeño sol de oro.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-006",
+      "dia": 6,
+      "fecha": "2026-12-12",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Corazón de María",
+        "nombreCientifico": "Lamprocapnos spectabilis",
+        "significado": "La nobleza de un corazón sensible que escucha en silencio",
+        "imagen": "assets/flores/flor-006.png",
+        "colorAcento": "#D8B4FE"
+      },
+      "carta": {
+        "descripcionFloral": "Originaria de los bosques húmedos de Asia oriental, esta planta despliega tallos arqueados de los que penden flores en forma de corazón perfecto. Sus pétalos exteriores rosados se abren para revelar una gota blanca interna, evocando una delicadeza sublime. En la floriografía, simboliza la sensibilidad profunda y la compasión, recordándonos que abrir el corazón es el mayor acto de valentía.",
+        "mensajeSecreto": "Tus latidos son la melodía más dulce de mi refugio.",
+        "musica": "",
+        "dedicatoria": "Originaria de los bosques húmedos de Asia oriental, esta planta despliega tallos arqueados de los que penden flores en forma de corazón perfecto. Sus pétalos exteriores rosados se abren para revelar una gota blanca interna, evocando una delicadeza sublime. En la floriografía, simboliza la sensibilidad profunda y la compasión, recordándonos que abrir el corazón es el mayor acto de valentía.",
+        "notaSecreta": "Tus latidos son la melodía más dulce de mi refugio.",
         "audioVoz": ""
       },
       "estado": {
