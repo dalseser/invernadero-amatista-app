@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 6,
+    "ultimoDia": 7,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -178,6 +178,32 @@
         "musica": "",
         "dedicatoria": "Originaria de los bosques húmedos de Asia oriental, esta planta despliega tallos arqueados de los que penden flores en forma de corazón perfecto. Sus pétalos exteriores rosados se abren para revelar una gota blanca interna, evocando una delicadeza sublime. En la floriografía, simboliza la sensibilidad profunda y la compasión, recordándonos que abrir el corazón es el mayor acto de valentía.",
         "notaSecreta": "Tus latidos son la melodía más dulce de mi refugio.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-007",
+      "dia": 7,
+      "fecha": "2026-12-13",
+      "tipo": "sello_dorado",
+      "selloEmblema": "sinsajo",
+      "flor": {
+        "nombre": "Asfódelo",
+        "nombreCientifico": "Asphodelus albus",
+        "significado": "La memoria eterna que trasciende el tiempo y el olvido",
+        "imagen": "assets/flores/flor-007.png",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "descripcionFloral": "Considerado en la mitología griega como el habitante de las praderas míticas, el asfódelo despliega espigas de flores blancas con una línea oscura en cada pétalo. En floriografía, simboliza los recuerdos que nunca mueren y la luz que guía a través de la oscuridad. Es la flor del legado, representando una presencia que permanece intacta frente al paso de los siglos.",
+        "mensajeSecreto": "Ni el tiempo ni el olvido borrarán tu huella en mí.",
+        "musica": "",
+        "dedicatoria": "Considerado en la mitología griega como el habitante de las praderas míticas, el asfódelo despliega espigas de flores blancas con una línea oscura en cada pétalo. En floriografía, simboliza los recuerdos que nunca mueren y la luz que guía a través de la oscuridad. Es la flor del legado, representando una presencia que permanece intacta frente al paso de los siglos.",
+        "notaSecreta": "Ni el tiempo ni el olvido borrarán tu huella en mí.",
         "audioVoz": ""
       },
       "estado": {
