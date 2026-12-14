@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 7,
+    "ultimoDia": 8,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -204,6 +204,32 @@
         "musica": "",
         "dedicatoria": "Considerado en la mitología griega como el habitante de las praderas míticas, el asfódelo despliega espigas de flores blancas con una línea oscura en cada pétalo. En floriografía, simboliza los recuerdos que nunca mueren y la luz que guía a través de la oscuridad. Es la flor del legado, representando una presencia que permanece intacta frente al paso de los siglos.",
         "notaSecreta": "Ni el tiempo ni el olvido borrarán tu huella en mí.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-008",
+      "dia": 8,
+      "fecha": "2026-12-14",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Onagra",
+        "nombreCientifico": "Oenothera biennis",
+        "significado": "El misterio de la belleza que despierta en la penumbra",
+        "imagen": "assets/flores/flor-008.png",
+        "colorAcento": "#F0ABFC"
+      },
+      "carta": {
+        "descripcionFloral": "Esta flor silvestre de pétalos amarillos despliega su esplendor justo cuando el sol se oculta, revelando una fragancia cítrica que guía a las criaturas nocturnas. En floriografía, la onagra simboliza el amor inefable y la timidez encantadora. Representa la capacidad de aguardar el momento preciso para brillar, recordándonos que incluso en la oscuridad más profunda, la vida florece con una luz propia y serena.",
+        "mensajeSecreto": "Eres el destello que guía mi alma en el crepúsculo.",
+        "musica": "",
+        "dedicatoria": "Esta flor silvestre de pétalos amarillos despliega su esplendor justo cuando el sol se oculta, revelando una fragancia cítrica que guía a las criaturas nocturnas. En floriografía, la onagra simboliza el amor inefable y la timidez encantadora. Representa la capacidad de aguardar el momento preciso para brillar, recordándonos que incluso en la oscuridad más profunda, la vida florece con una luz propia y serena.",
+        "notaSecreta": "Eres el destello que guía mi alma en el crepúsculo.",
         "audioVoz": ""
       },
       "estado": {
