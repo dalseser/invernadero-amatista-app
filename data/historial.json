@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 8,
+    "ultimoDia": 9,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -230,6 +230,32 @@
         "musica": "",
         "dedicatoria": "Esta flor silvestre de pétalos amarillos despliega su esplendor justo cuando el sol se oculta, revelando una fragancia cítrica que guía a las criaturas nocturnas. En floriografía, la onagra simboliza el amor inefable y la timidez encantadora. Representa la capacidad de aguardar el momento preciso para brillar, recordándonos que incluso en la oscuridad más profunda, la vida florece con una luz propia y serena.",
         "notaSecreta": "Eres el destello que guía mi alma en el crepúsculo.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-009",
+      "dia": 9,
+      "fecha": "2026-12-15",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Chuquiragua",
+        "nombreCientifico": "Chuquiraga jussieui",
+        "significado": "El aliento vital que guía a través de las cumbres",
+        "imagen": "assets/flores/flor-009.png",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "descripcionFloral": "Este arbusto de hojas espinosas y flores anaranjadas como el fuego habita en los páramos más altos de los Andes. Desafiando el viento helado, la Chuquiragua simboliza la resistencia inquebrantable y el consuelo del caminante. En la floriografía, representa la luz que persiste en las alturas solitarias, recordándonos que incluso en el frío extremo, la vida florece con una valentía luminosa.",
+        "mensajeSecreto": "Tu luz guía mi camino por las cumbres de la vida.",
+        "musica": "",
+        "dedicatoria": "Este arbusto de hojas espinosas y flores anaranjadas como el fuego habita en los páramos más altos de los Andes. Desafiando el viento helado, la Chuquiragua simboliza la resistencia inquebrantable y el consuelo del caminante. En la floriografía, representa la luz que persiste en las alturas solitarias, recordándonos que incluso en el frío extremo, la vida florece con una valentía luminosa.",
+        "notaSecreta": "Tu luz guía mi camino por las cumbres de la vida.",
         "audioVoz": ""
       },
       "estado": {
