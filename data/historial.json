@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 9,
+    "ultimoDia": 10,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -256,6 +256,32 @@
         "musica": "",
         "dedicatoria": "Este arbusto de hojas espinosas y flores anaranjadas como el fuego habita en los páramos más altos de los Andes. Desafiando el viento helado, la Chuquiragua simboliza la resistencia inquebrantable y el consuelo del caminante. En la floriografía, representa la luz que persiste en las alturas solitarias, recordándonos que incluso en el frío extremo, la vida florece con una valentía luminosa.",
         "notaSecreta": "Tu luz guía mi camino por las cumbres de la vida.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-010",
+      "dia": 10,
+      "fecha": "2026-12-16",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Narciso Poético",
+        "nombreCientifico": "Narcissus poeticus",
+        "significado": "La inspiración creativa y el renacer de la esperanza pura",
+        "imagen": "assets/flores/flor-010.png",
+        "colorAcento": "#D8B4FE"
+      },
+      "carta": {
+        "descripcionFloral": "Este bulbo ancestral despliega flores de pétalos blancos como la nieve con una pequeña corona central bordeada de rojo, evocando un ojo atento. En floriografía, el narciso simboliza la creatividad y el anhelo de nuevos comienzos tras el invierno. Su fragancia penetrante celebra la pureza de espíritu y la capacidad de ver la belleza en la sencillez de lo cotidiano.",
+        "mensajeSecreto": "Tu mirada despierta en mí la primavera de mil versos.",
+        "musica": "",
+        "dedicatoria": "Este bulbo ancestral despliega flores de pétalos blancos como la nieve con una pequeña corona central bordeada de rojo, evocando un ojo atento. En floriografía, el narciso simboliza la creatividad y el anhelo de nuevos comienzos tras el invierno. Su fragancia penetrante celebra la pureza de espíritu y la capacidad de ver la belleza en la sencillez de lo cotidiano.",
+        "notaSecreta": "Tu mirada despierta en mí la primavera de mil versos.",
         "audioVoz": ""
       },
       "estado": {
