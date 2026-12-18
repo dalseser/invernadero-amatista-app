@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 11,
+    "ultimoDia": 12,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -308,6 +308,32 @@
         "musica": "",
         "dedicatoria": "Esta trepadora de hojas coriáceas y brillantes produce racimos de flores blancas en forma de trompeta, cuyo aroma dulce envuelve el aire con una elegancia nupcial. En la floriografía, el jazmín de Madagascar simboliza la felicidad duradera y el deseo de viajar juntos por la vida. Sus zarcillos firmes representan la voluntad de permanecer unidos, entrelazando destinos con una gracia inmarcesible.",
         "notaSecreta": "Tus pasos y los míos dibujan un sendero de aroma eterno.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-012",
+      "dia": 12,
+      "fecha": "2026-12-18",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Caléndula",
+        "nombreCientifico": "Calendula officinalis",
+        "significado": "La gratitud luminosa que sana y restaura el alma herida",
+        "imagen": "assets/flores/flor-012.png",
+        "colorAcento": "#F0ABFC"
+      },
+      "carta": {
+        "descripcionFloral": "Esta vibrante maravilla de los huertos antiguos, con pétalos dorados que siguen el curso del sol, ha sido el bálsamo predilecto de la botánica histórica. En la floriografía, la caléndula representa la gratitud y la alegría inalterable. Sus propiedades curativas simbolizan el poder de restaurar la armonía, recordándonos que incluso las huellas del pasado pueden transformarse en luz bajo tu mirada.",
+        "mensajeSecreto": "Tu luz es el bálsamo que sana cada herida del tiempo.",
+        "musica": "",
+        "dedicatoria": "Esta vibrante maravilla de los huertos antiguos, con pétalos dorados que siguen el curso del sol, ha sido el bálsamo predilecto de la botánica histórica. En la floriografía, la caléndula representa la gratitud y la alegría inalterable. Sus propiedades curativas simbolizan el poder de restaurar la armonía, recordándonos que incluso las huellas del pasado pueden transformarse en luz bajo tu mirada.",
+        "notaSecreta": "Tu luz es el bálsamo que sana cada herida del tiempo.",
         "audioVoz": ""
       },
       "estado": {
