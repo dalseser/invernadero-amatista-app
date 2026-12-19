@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 12,
+    "ultimoDia": 13,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -334,6 +334,32 @@
         "musica": "",
         "dedicatoria": "Esta vibrante maravilla de los huertos antiguos, con pétalos dorados que siguen el curso del sol, ha sido el bálsamo predilecto de la botánica histórica. En la floriografía, la caléndula representa la gratitud y la alegría inalterable. Sus propiedades curativas simbolizan el poder de restaurar la armonía, recordándonos que incluso las huellas del pasado pueden transformarse en luz bajo tu mirada.",
         "notaSecreta": "Tu luz es el bálsamo que sana cada herida del tiempo.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-013",
+      "dia": 13,
+      "fecha": "2026-12-19",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Camelia del Invierno",
+        "nombreCientifico": "Camellia japonica",
+        "significado": "La excelencia del alma y la admiración profunda",
+        "imagen": "assets/flores/flor-013.png",
+        "colorAcento": "#F0ABFC"
+      },
+      "carta": {
+        "descripcionFloral": "Originaria de los bosques de Japón y China, esta flor de pétalos cerosos y simetría perfecta desafía el invierno con su elegancia. En floriografía, la camelia simboliza la excelencia y la admiración sincera hacia alguien especial. Sus corolas firmes, que caen enteras al marchitarse, representan la lealtad absoluta y el reconocimiento de una belleza que trasciende lo superficial.",
+        "mensajeSecreto": "Admiro tu esencia perfecta, cultivada con ternura en mi alma eterna.",
+        "musica": "",
+        "dedicatoria": "Originaria de los bosques de Japón y China, esta flor de pétalos cerosos y simetría perfecta desafía el invierno con su elegancia. En floriografía, la camelia simboliza la excelencia y la admiración sincera hacia alguien especial. Sus corolas firmes, que caen enteras al marchitarse, representan la lealtad absoluta y el reconocimiento de una belleza que trasciende lo superficial.",
+        "notaSecreta": "Admiro tu esencia perfecta, cultivada con ternura en mi alma eterna.",
         "audioVoz": ""
       },
       "estado": {
