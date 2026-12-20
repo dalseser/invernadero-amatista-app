@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 13,
+    "ultimoDia": 14,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -360,6 +360,32 @@
         "musica": "",
         "dedicatoria": "Originaria de los bosques de Japón y China, esta flor de pétalos cerosos y simetría perfecta desafía el invierno con su elegancia. En floriografía, la camelia simboliza la excelencia y la admiración sincera hacia alguien especial. Sus corolas firmes, que caen enteras al marchitarse, representan la lealtad absoluta y el reconocimiento de una belleza que trasciende lo superficial.",
         "notaSecreta": "Admiro tu esencia perfecta, cultivada con ternura en mi alma eterna.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-014",
+      "dia": 14,
+      "fecha": "2026-12-20",
+      "tipo": "sello_dorado",
+      "selloEmblema": "sinsajo",
+      "flor": {
+        "nombre": "Diente de León Dorado",
+        "nombreCientifico": "Taraxacum officinale",
+        "significado": "La magia de los deseos y el milagro de creer",
+        "imagen": "assets/flores/flor-014.png",
+        "colorAcento": "#D8B4FE"
+      },
+      "carta": {
+        "descripcionFloral": "Esta planta mística transmuta su sol de oro en una esfera de estrellas plateadas y volátiles. En la floriografía, el diente de león simboliza el cumplimiento de los deseos y el poder de la fe. Sus semillas aladas representan mensajes enviados al infinito, recordándonos que cada anhelo, cuando se comparte, tiene la fuerza necesaria para transformar cualquier destino.",
+        "mensajeSecreto": "Soplo al viento mil deseos para verte siempre muy feliz.",
+        "musica": "",
+        "dedicatoria": "Esta planta mística transmuta su sol de oro en una esfera de estrellas plateadas y volátiles. En la floriografía, el diente de león simboliza el cumplimiento de los deseos y el poder de la fe. Sus semillas aladas representan mensajes enviados al infinito, recordándonos que cada anhelo, cuando se comparte, tiene la fuerza necesaria para transformar cualquier destino.",
+        "notaSecreta": "Soplo al viento mil deseos para verte siempre muy feliz.",
         "audioVoz": ""
       },
       "estado": {
