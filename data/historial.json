@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 14,
+    "ultimoDia": 15,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -386,6 +386,32 @@
         "musica": "",
         "dedicatoria": "Esta planta mística transmuta su sol de oro en una esfera de estrellas plateadas y volátiles. En la floriografía, el diente de león simboliza el cumplimiento de los deseos y el poder de la fe. Sus semillas aladas representan mensajes enviados al infinito, recordándonos que cada anhelo, cuando se comparte, tiene la fuerza necesaria para transformar cualquier destino.",
         "notaSecreta": "Soplo al viento mil deseos para verte siempre muy feliz.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-015",
+      "dia": 15,
+      "fecha": "2026-12-21",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Don Diego de Noche",
+        "nombreCientifico": "Mirabilis jalapa",
+        "significado": "La maravilla de descubrir tesoros ocultos en la quietud",
+        "imagen": "assets/flores/flor-015.png",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "descripcionFloral": "Esta resistente flor silvestre despliega corolas en forma de trompeta que permanecen cerradas de día, abriéndose al atardecer para liberar un suave aroma. En la floriografía, el Don Diego de noche representa la fascinación por lo inesperado y el valor de la atención plena. Nos recuerda que la complicidad verdadera florece en esos instantes quietos cuando el mundo descansa.",
+        "mensajeSecreto": "Bajo tu luz, el silencio se vuelve nuestra mejor palabra.",
+        "musica": "",
+        "dedicatoria": "Esta resistente flor silvestre despliega corolas en forma de trompeta que permanecen cerradas de día, abriéndose al atardecer para liberar un suave aroma. En la floriografía, el Don Diego de noche representa la fascinación por lo inesperado y el valor de la atención plena. Nos recuerda que la complicidad verdadera florece en esos instantes quietos cuando el mundo descansa.",
+        "notaSecreta": "Bajo tu luz, el silencio se vuelve nuestra mejor palabra.",
         "audioVoz": ""
       },
       "estado": {
