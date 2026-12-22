@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 15,
+    "ultimoDia": 16,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -412,6 +412,32 @@
         "musica": "",
         "dedicatoria": "Esta resistente flor silvestre despliega corolas en forma de trompeta que permanecen cerradas de día, abriéndose al atardecer para liberar un suave aroma. En la floriografía, el Don Diego de noche representa la fascinación por lo inesperado y el valor de la atención plena. Nos recuerda que la complicidad verdadera florece en esos instantes quietos cuando el mundo descansa.",
         "notaSecreta": "Bajo tu luz, el silencio se vuelve nuestra mejor palabra.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-016",
+      "dia": 16,
+      "fecha": "2026-12-22",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Reina de los Andes",
+        "nombreCientifico": "Puya raimondii",
+        "significado": "La paciencia infinita y el florecer majestuoso del tiempo",
+        "imagen": "assets/flores/flor-016.png",
+        "colorAcento": "#E879F9"
+      },
+      "carta": {
+        "descripcionFloral": "Esta titánica planta de las altas punas aguarda décadas para desplegar su única y monumental espiga de miles de flores blancas. En la floriografía, la Reina de los Andes simboliza la resiliencia y la recompensa de la espera paciente. Representa una belleza singular que no teme al paso de los años, floreciendo con una grandeza incomparable bajo el cielo andino.",
+        "mensajeSecreto": "Tu luz paciente es el tesoro más valioso de mi alma",
+        "musica": "",
+        "dedicatoria": "Esta titánica planta de las altas punas aguarda décadas para desplegar su única y monumental espiga de miles de flores blancas. En la floriografía, la Reina de los Andes simboliza la resiliencia y la recompensa de la espera paciente. Representa una belleza singular que no teme al paso de los años, floreciendo con una grandeza incomparable bajo el cielo andino.",
+        "notaSecreta": "Tu luz paciente es el tesoro más valioso de mi alma",
         "audioVoz": ""
       },
       "estado": {
