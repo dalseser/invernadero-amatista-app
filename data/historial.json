@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 17,
+    "ultimoDia": 18,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -464,6 +464,32 @@
         "musica": "",
         "dedicatoria": "Este bulbo ancestral despliega tallos firmes coronados por elegantes flores blancas en forma de cáliz, cuyos estambres dorados contrastan con la claridad de sus pétalos. En la floriografía clásica, la azucena representa la majestuosidad y la integridad del ser. Su aroma envolvente celebra la luz interior que permanece intacta, recordándonos que la virtud reside en la verdad de nuestro corazón.",
         "notaSecreta": "Tu luz auténtica embellece cada pequeño rincón de mi vida.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-018",
+      "dia": 18,
+      "fecha": "2026-12-24",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Glicina",
+        "nombreCientifico": "Wisteria sinensis",
+        "significado": "La gracia de un vínculo resiliente y la acogida cordial",
+        "imagen": "assets/flores/flor-018.png",
+        "colorAcento": "#D8B4FE"
+      },
+      "carta": {
+        "descripcionFloral": "Esta cascada de racimos colgantes, de tonos violetas y malvas, exhala una fragancia embriagadora que inunda el aire primaveral. Sus tallos leñosos se enroscan con firmeza sobre pérgolas, creando un refugio de belleza clásica. En floriografía, la glicina simboliza la longevidad de los lazos y la acogida cordial, representando un vínculo que madura con gracia mientras envuelve el alma.",
+        "mensajeSecreto": "Tus manos sostienen suavemente el aroma más puro de mi vida",
+        "musica": "",
+        "dedicatoria": "Esta cascada de racimos colgantes, de tonos violetas y malvas, exhala una fragancia embriagadora que inunda el aire primaveral. Sus tallos leñosos se enroscan con firmeza sobre pérgolas, creando un refugio de belleza clásica. En floriografía, la glicina simboliza la longevidad de los lazos y la acogida cordial, representando un vínculo que madura con gracia mientras envuelve el alma.",
+        "notaSecreta": "Tus manos sostienen suavemente el aroma más puro de mi vida",
         "audioVoz": ""
       },
       "estado": {
