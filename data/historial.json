@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 18,
+    "ultimoDia": 19,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -490,6 +490,32 @@
         "musica": "",
         "dedicatoria": "Esta cascada de racimos colgantes, de tonos violetas y malvas, exhala una fragancia embriagadora que inunda el aire primaveral. Sus tallos leñosos se enroscan con firmeza sobre pérgolas, creando un refugio de belleza clásica. En floriografía, la glicina simboliza la longevidad de los lazos y la acogida cordial, representando un vínculo que madura con gracia mientras envuelve el alma.",
         "notaSecreta": "Tus manos sostienen suavemente el aroma más puro de mi vida",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-019",
+      "dia": 19,
+      "fecha": "2026-12-25",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Lavanda",
+        "nombreCientifico": "Lavandula angustifolia",
+        "significado": "El sosiego del espíritu y la quietud del pensamiento",
+        "imagen": "assets/flores/flor-019.png",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "descripcionFloral": "Este noble subarbusto, de espigas violáceas y aroma inconfundible, ha sido un pilar de la botánica medicinal desde tiempos romanos. Sus flores menudas, ricas en aceites esenciales, evocan la frescura de los campos estivales. En floriografía, la lavanda simboliza la serenidad del alma y la transparencia de intención, ofreciendo un bienestar aromático que aquieta los pensamientos y restaura el equilibrio del corazón.",
+        "mensajeSecreto": "Tu aroma sutil es el descanso de mi mente cansada.",
+        "musica": "",
+        "dedicatoria": "Este noble subarbusto, de espigas violáceas y aroma inconfundible, ha sido un pilar de la botánica medicinal desde tiempos romanos. Sus flores menudas, ricas en aceites esenciales, evocan la frescura de los campos estivales. En floriografía, la lavanda simboliza la serenidad del alma y la transparencia de intención, ofreciendo un bienestar aromático que aquieta los pensamientos y restaura el equilibrio del corazón.",
+        "notaSecreta": "Tu aroma sutil es el descanso de mi mente cansada.",
         "audioVoz": ""
       },
       "estado": {
