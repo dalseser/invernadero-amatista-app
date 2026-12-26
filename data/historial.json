@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 19,
+    "ultimoDia": 20,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -516,6 +516,32 @@
         "musica": "",
         "dedicatoria": "Este noble subarbusto, de espigas violáceas y aroma inconfundible, ha sido un pilar de la botánica medicinal desde tiempos romanos. Sus flores menudas, ricas en aceites esenciales, evocan la frescura de los campos estivales. En floriografía, la lavanda simboliza la serenidad del alma y la transparencia de intención, ofreciendo un bienestar aromático que aquieta los pensamientos y restaura el equilibrio del corazón.",
         "notaSecreta": "Tu aroma sutil es el descanso de mi mente cansada.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-020",
+      "dia": 20,
+      "fecha": "2026-12-26",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Peonía de China",
+        "nombreCientifico": "Paeonia lactiflora",
+        "significado": "La abundancia del alma y la timidez del primer encuentro",
+        "imagen": "assets/flores/flor-020.png",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "descripcionFloral": "Esta soberana de los jardines orientales despliega capas infinitas de pétalos sedosos que parecen tallados en nácar. Sus flores, de una opulencia delicada, han sido veneradas por siglos como símbolo de honor y riqueza interior. En floriografía, la peonía representa la timidez encantadora, recordándonos que la verdadera plenitud llega cuando nos permitimos florecer con total libertad y confianza.",
+        "mensajeSecreto": "Tu esencia brilla con la seda de cada pétalo en flor.",
+        "musica": "",
+        "dedicatoria": "Esta soberana de los jardines orientales despliega capas infinitas de pétalos sedosos que parecen tallados en nácar. Sus flores, de una opulencia delicada, han sido veneradas por siglos como símbolo de honor y riqueza interior. En floriografía, la peonía representa la timidez encantadora, recordándonos que la verdadera plenitud llega cuando nos permitimos florecer con total libertad y confianza.",
+        "notaSecreta": "Tu esencia brilla con la seda de cada pétalo en flor.",
         "audioVoz": ""
       },
       "estado": {
