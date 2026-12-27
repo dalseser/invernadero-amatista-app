@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 20,
+    "ultimoDia": 21,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -542,6 +542,32 @@
         "musica": "",
         "dedicatoria": "Esta soberana de los jardines orientales despliega capas infinitas de pétalos sedosos que parecen tallados en nácar. Sus flores, de una opulencia delicada, han sido veneradas por siglos como símbolo de honor y riqueza interior. En floriografía, la peonía representa la timidez encantadora, recordándonos que la verdadera plenitud llega cuando nos permitimos florecer con total libertad y confianza.",
         "notaSecreta": "Tu esencia brilla con la seda de cada pétalo en flor.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-021",
+      "dia": 21,
+      "fecha": "2026-12-27",
+      "tipo": "sello_dorado",
+      "selloEmblema": "sinsajo",
+      "flor": {
+        "nombre": "Flor de Loto Sagrado",
+        "nombreCientifico": "Nelumbo nucifera",
+        "significado": "El triunfo de la pureza sobre las sombras del mundo",
+        "imagen": "assets/flores/flor-021.png",
+        "colorAcento": "#E879F9"
+      },
+      "carta": {
+        "descripcionFloral": "Emergiendo de las aguas estancadas, esta flor milenaria despliega pétalos inmaculados que repelen el fango con una elegancia mística. En la floriografía oriental, el loto simboliza la elevación espiritual y el renacimiento del ser. Representa la capacidad de mantener un corazón limpio y luminoso frente a las adversidades, recordándonos que la belleza más profunda nace de la superación personal.",
+        "mensajeSecreto": "Tu luz emerge inmaculada transformando cada sombra en un renacer.",
+        "musica": "",
+        "dedicatoria": "Emergiendo de las aguas estancadas, esta flor milenaria despliega pétalos inmaculados que repelen el fango con una elegancia mística. En la floriografía oriental, el loto simboliza la elevación espiritual y el renacimiento del ser. Representa la capacidad de mantener un corazón limpio y luminoso frente a las adversidades, recordándonos que la belleza más profunda nace de la superación personal.",
+        "notaSecreta": "Tu luz emerge inmaculada transformando cada sombra en un renacer.",
         "audioVoz": ""
       },
       "estado": {
