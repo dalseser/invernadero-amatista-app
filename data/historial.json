@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 21,
+    "ultimoDia": 22,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -568,6 +568,32 @@
         "musica": "",
         "dedicatoria": "Emergiendo de las aguas estancadas, esta flor milenaria despliega pétalos inmaculados que repelen el fango con una elegancia mística. En la floriografía oriental, el loto simboliza la elevación espiritual y el renacimiento del ser. Representa la capacidad de mantener un corazón limpio y luminoso frente a las adversidades, recordándonos que la belleza más profunda nace de la superación personal.",
         "notaSecreta": "Tu luz emerge inmaculada transformando cada sombra en un renacer.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-022",
+      "dia": 22,
+      "fecha": "2026-12-28",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Dama de la Noche Silvestre",
+        "nombreCientifico": "Ipomoea alba",
+        "significado": "La promesa de luz en la quietud de las sombras",
+        "imagen": "assets/flores/flor-022.png",
+        "colorAcento": "#D8B4FE"
+      },
+      "carta": {
+        "descripcionFloral": "Esta enredadera de crecimiento rápido despliega espectaculares corolas blancas en forma de disco que se abren exclusivamente bajo el resplandor de la luna. Su fragancia almizclada atrae a los polinizadores nocturnos, revelando un esplendor oculto al sol. En floriografía, simboliza la esperanza que aguarda el momento oportuno para brillar, recordándonos que los tesoros más bellos suelen revelarse en la calma.",
+        "mensajeSecreto": "Tu alma ilumina mis horas oscuras con su luz plateada.",
+        "musica": "",
+        "dedicatoria": "Esta enredadera de crecimiento rápido despliega espectaculares corolas blancas en forma de disco que se abren exclusivamente bajo el resplandor de la luna. Su fragancia almizclada atrae a los polinizadores nocturnos, revelando un esplendor oculto al sol. En floriografía, simboliza la esperanza que aguarda el momento oportuno para brillar, recordándonos que los tesoros más bellos suelen revelarse en la calma.",
+        "notaSecreta": "Tu alma ilumina mis horas oscuras con su luz plateada.",
         "audioVoz": ""
       },
       "estado": {
