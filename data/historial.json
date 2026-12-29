@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 22,
+    "ultimoDia": 23,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -594,6 +594,32 @@
         "musica": "",
         "dedicatoria": "Esta enredadera de crecimiento rápido despliega espectaculares corolas blancas en forma de disco que se abren exclusivamente bajo el resplandor de la luna. Su fragancia almizclada atrae a los polinizadores nocturnos, revelando un esplendor oculto al sol. En floriografía, simboliza la esperanza que aguarda el momento oportuno para brillar, recordándonos que los tesoros más bellos suelen revelarse en la calma.",
         "notaSecreta": "Tu alma ilumina mis horas oscuras con su luz plateada.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-023",
+      "dia": 23,
+      "fecha": "2026-12-29",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Zapatito de la Virgen",
+        "nombreCientifico": "Calceolaria crenata",
+        "significado": "El amparo afectuoso y la protección de los sueños",
+        "imagen": "assets/flores/flor-023.png",
+        "colorAcento": "#F0ABFC"
+      },
+      "carta": {
+        "descripcionFloral": "Desde las laderas nubosas de los Andes, esta flor destaca por su pétalo inferior inflado en forma de pequeña bolsa de textura aterciopelada. En la floriografía, la Calceolaria simboliza el amparo y la protección de lo más querido. Sus colores vibrantes representan un refugio cálido para el espíritu, recordándonos que la ternura es nuestra mayor fortaleza ante la adversidad.",
+        "mensajeSecreto": "Protejo tu caminar con la ternura de este pequeño jardín.",
+        "musica": "",
+        "dedicatoria": "Desde las laderas nubosas de los Andes, esta flor destaca por su pétalo inferior inflado en forma de pequeña bolsa de textura aterciopelada. En la floriografía, la Calceolaria simboliza el amparo y la protección de lo más querido. Sus colores vibrantes representan un refugio cálido para el espíritu, recordándonos que la ternura es nuestra mayor fortaleza ante la adversidad.",
+        "notaSecreta": "Protejo tu caminar con la ternura de este pequeño jardín.",
         "audioVoz": ""
       },
       "estado": {
