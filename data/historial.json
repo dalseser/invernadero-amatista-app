@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 24,
+    "ultimoDia": 25,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -646,6 +646,32 @@
         "musica": "",
         "dedicatoria": "Esta imponente planta de la familia de las liliáceas corona su tallo con una diadema de campanas anaranjadas bajo un penacho de hojas verdes. En la floriografía clásica, la corona imperial simboliza la gallardía y el poder de la perseverancia. Su porte regio evoca una belleza que no necesita pedir permiso para destacar, recordándonos la importancia de mantenerse firme y digno ante la vida.",
         "notaSecreta": "Tu gallardía ilumina con firmeza cada rincón de mi vida",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-025",
+      "dia": 25,
+      "fecha": "2026-12-31",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Jazmín de Poeta",
+        "nombreCientifico": "Jasminum officinale",
+        "significado": "El afecto espiritual y la belleza de un lazo sincero",
+        "imagen": "assets/flores/flor-025.png",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "descripcionFloral": "Este noble escalador de hojas pinnadas despliega flores blancas estrelladas que exhalan una fragancia intensa bajo el manto nocturno. En la floriografía, el jazmín de poeta representa el afecto espiritual y la belleza de un lazo sincero. Sus tallos volubles se abrazan a la vida con gracia, simbolizando la delicadeza de una unión que florece con total entrega y calma.",
+        "mensajeSecreto": "Tu fragancia divina envuelve mi espíritu con ternura y calma.",
+        "musica": "",
+        "dedicatoria": "Este noble escalador de hojas pinnadas despliega flores blancas estrelladas que exhalan una fragancia intensa bajo el manto nocturno. En la floriografía, el jazmín de poeta representa el afecto espiritual y la belleza de un lazo sincero. Sus tallos volubles se abrazan a la vida con gracia, simbolizando la delicadeza de una unión que florece con total entrega y calma.",
+        "notaSecreta": "Tu fragancia divina envuelve mi espíritu con ternura y calma.",
         "audioVoz": ""
       },
       "estado": {
