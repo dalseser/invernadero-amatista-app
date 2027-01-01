@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 25,
+    "ultimoDia": 26,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -672,6 +672,32 @@
         "musica": "",
         "dedicatoria": "Este noble escalador de hojas pinnadas despliega flores blancas estrelladas que exhalan una fragancia intensa bajo el manto nocturno. En la floriografía, el jazmín de poeta representa el afecto espiritual y la belleza de un lazo sincero. Sus tallos volubles se abrazan a la vida con gracia, simbolizando la delicadeza de una unión que florece con total entrega y calma.",
         "notaSecreta": "Tu fragancia divina envuelve mi espíritu con ternura y calma.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-026",
+      "dia": 26,
+      "fecha": "2027-01-01",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Angélica",
+        "nombreCientifico": "Angelica archangelica",
+        "significado": "La revelación sagrada y el alivio de la fatiga interna",
+        "imagen": "assets/flores/flor-026.png",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "descripcionFloral": "Esta majestuosa umbelífera de tallos huecos y flores globulares en tonos verdosos ha sido venerada desde la Edad Media como un talismán contra la melancolía. En la floriografía, la angélica simboliza la inspiración trascendental y la cura del desánimo. Su aroma almizclado y propiedades reconstituyentes representan un remanso de vigor, recordándonos que la entereza suave siempre guía el alma hacia su propio amanecer.",
+        "mensajeSecreto": "Bajo tu gracia, mi cansancio se transmuta en una vitalidad nueva.",
+        "musica": "",
+        "dedicatoria": "Esta majestuosa umbelífera de tallos huecos y flores globulares en tonos verdosos ha sido venerada desde la Edad Media como un talismán contra la melancolía. En la floriografía, la angélica simboliza la inspiración trascendental y la cura del desánimo. Su aroma almizclado y propiedades reconstituyentes representan un remanso de vigor, recordándonos que la entereza suave siempre guía el alma hacia su propio amanecer.",
+        "notaSecreta": "Bajo tu gracia, mi cansancio se transmuta en una vitalidad nueva.",
         "audioVoz": ""
       },
       "estado": {
