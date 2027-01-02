@@ -1,6 +1,6 @@
 {
   "config": {
-    "ultimoDia": 26,
+    "ultimoDia": 27,
     "fechaInicio": "2026-12-07",
     "nombreInvernadero": "El Invernadero Amatista"
   },
@@ -698,6 +698,32 @@
         "musica": "",
         "dedicatoria": "Esta majestuosa umbelífera de tallos huecos y flores globulares en tonos verdosos ha sido venerada desde la Edad Media como un talismán contra la melancolía. En la floriografía, la angélica simboliza la inspiración trascendental y la cura del desánimo. Su aroma almizclado y propiedades reconstituyentes representan un remanso de vigor, recordándonos que la entereza suave siempre guía el alma hacia su propio amanecer.",
         "notaSecreta": "Bajo tu gracia, mi cansancio se transmuta en una vitalidad nueva.",
+        "audioVoz": ""
+      },
+      "estado": {
+        "abierta": false,
+        "favorita": false
+      }
+    },
+    {
+      "id": "flor-027",
+      "dia": 27,
+      "fecha": "2027-01-02",
+      "tipo": "normal",
+      "selloEmblema": "pluma",
+      "flor": {
+        "nombre": "Olivo Dulce",
+        "nombreCientifico": "Osmanthus fragrans",
+        "significado": "La valía personal y el encanto de la sencillez",
+        "imagen": "assets/flores/flor-027.png",
+        "colorAcento": "#A855F7"
+      },
+      "carta": {
+        "descripcionFloral": "Este arbusto perenne de Asia oriental despliega diminutas flores en racimos que exhalan un aroma a albaricoque capaz de viajar grandes distancias. En floriografía, el olivo dulce simboliza la valía personal y el encanto de la sencillez. Representa una belleza que no necesita ser ostentosa para cautivar, recordándonos que las virtudes más profundas son aquellas que se perciben con el alma.",
+        "mensajeSecreto": "Tu virtud discreta perfuma cada rincón de mi pequeño universo.",
+        "musica": "",
+        "dedicatoria": "Este arbusto perenne de Asia oriental despliega diminutas flores en racimos que exhalan un aroma a albaricoque capaz de viajar grandes distancias. En floriografía, el olivo dulce simboliza la valía personal y el encanto de la sencillez. Representa una belleza que no necesita ser ostentosa para cautivar, recordándonos que las virtudes más profundas son aquellas que se perciben con el alma.",
+        "notaSecreta": "Tu virtud discreta perfuma cada rincón de mi pequeño universo.",
         "audioVoz": ""
       },
       "estado": {
